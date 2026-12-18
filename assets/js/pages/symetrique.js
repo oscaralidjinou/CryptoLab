@@ -1,4 +1,4 @@
-/* Module 01 — outils du chiffrement symétrique */
+/* Module 01 : outils du chiffrement symétrique */
 (function () {
   'use strict';
   const { $, esc, toHex, fromHex, utf8, on } = CL;
@@ -18,7 +18,7 @@
     const ks = rc4Stream(k, m.length), c = xorBytes(m, ks), back = xorBytes(c, ks);
     $('#rc4-out').innerHTML =
       `<span class="k">Message (hex)   </span>${toHex(m)}\n<span class="k">Flot de clé     </span><span class="hl">${toHex(ks)}</span>\n` +
-      `<span class="k">Chiffré = M ⊕ F </span><span class="v">${toHex(c)}</span>\n<span class="k">C ⊕ F           </span>${esc(CL.fromUtf8(back))}  <span class="ok">✔ même opération pour déchiffrer</span>\n\n` +
+      `<span class="k">Chiffré = M ⊕ F </span><span class="v">${toHex(c)}</span>\n<span class="k">C ⊕ F           </span>${esc(CL.fromUtf8(back))}  <span class="ok">même opération pour déchiffrer</span>\n\n` +
       `<span class="k">Premier octet en binaire :</span>\n  M  ${m[0].toString(2).padStart(8, '0')}\n⊕ F  ${ks[0].toString(2).padStart(8, '0')}\n= C  ${c[0].toString(2).padStart(8, '0')}`;
   }
   function rc4Reuse() {
@@ -56,7 +56,7 @@
     o += `Échange final → chiffré = <span class="v">${h4(enc.out)}</span>\n\n<span class="k">DÉCHIFFREMENT (même circuit, sous-clés K4..K1)</span>\n`;
     dec.rows.forEach(r => { if (r.i) o += ` ${r.i}    ${h2(r.k)}   ${b8(r.f)}  ${b8(r.L)}   ${b8(r.R)}\n`; });
     const txt = String.fromCharCode(dec.out >> 8, dec.out & 0xff);
-    o += `Résultat : ${h4(dec.out)} = "${esc(txt)}" ${dec.out === block ? '<span class="ok">✔ message retrouvé</span>' : '<span class="ko">✘</span>'}`;
+    o += `Résultat : ${h4(dec.out)} = "${esc(txt)}" ${dec.out === block ? '<span class="ok">message retrouvé</span>' : '<span class="ko">non</span>'}`;
     $('#fe-out').innerHTML = o;
   }
   on('#fe-go', 'click', feistel); feistel();
@@ -97,7 +97,7 @@
       { title: '8. Les 8 S-box : 48 → 32 bits', html: `<p>Chaque groupe de 6 bits passe dans sa S-box : bits extrêmes = ligne, 4 bits du milieu = colonne.</p><div class="table-wrap"><table class="mono small"><tr><th>S-box</th><th>Entrée</th><th>Ligne</th><th>Colonne</th><th>Valeur</th><th>Sortie</th></tr>${r1.f.sboxes.map((s, i) => `<tr${i === 3 ? ' style="background:color-mix(in srgb,var(--warn) 14%,transparent)"' : ''}><td>S${i + 1}</td><td>${s.input.join('')}</td><td>${s.row}</td><td>${s.col}</td><td>${s.val}</td><td>${s.output.join('')}</td></tr>`).join('')}</table></div><p class="small muted">Ligne surlignée : S4, réponse de l'exercice du cours avec les valeurs par défaut.</p>` },
       { title: '9. Permutation P → f(D0, K)', html: `${tableHtml(DES.P, 8)}<div class="out"><span class="k">Sortie S </span>${bs(r1.f.sOut, 4)}\n<span class="k">P        </span><span class="v">${bs(r1.f.out, 4)}</span></div>` },
       { title: '10. Fin du tour 1', html: `<p>G<sub>1</sub> = D<sub>0</sub> et D<sub>1</sub> = G<sub>0</sub> ⊕ f(D<sub>0</sub>, K).</p><div class="out"><span class="k">G0         </span>${bs(r1.Lprev)}\n<span class="k">f(D0, K)   </span>${bs(r1.f.out)}\n<span class="k">D1 = G0 ⊕ f </span><span class="v">${bs(r1.R)}</span>\n<span class="k">G1 = D0     </span>${bs(r1.L)}</div>` },
-      { title: '11. Les 16 tours', html: `<p>Les étapes 6 à 10 sont répétées 16 fois, chaque fois avec la sous-clé suivante.</p><div class="table-wrap"><table class="mono small"><tr><th>Tour</th><th>Sous-clé</th><th>G</th><th>D</th></tr><tr><td>0</td><td>—</td><td>${DES.bitsToHex(t.rounds[0].L)}</td><td>${DES.bitsToHex(t.rounds[0].R)}</td></tr>${t.rounds.slice(1).map(r => `<tr><td>${r.i}</td><td>${DES.bitsToHex(r.K)}</td><td>${DES.bitsToHex(r.L)}</td><td>${DES.bitsToHex(r.R)}</td></tr>`).join('')}</table></div>` },
+      { title: '11. Les 16 tours', html: `<p>Les étapes 6 à 10 sont répétées 16 fois, chaque fois avec la sous-clé suivante.</p><div class="table-wrap"><table class="mono small"><tr><th>Tour</th><th>Sous-clé</th><th>G</th><th>D</th></tr><tr><td>0</td><td>-</td><td>${DES.bitsToHex(t.rounds[0].L)}</td><td>${DES.bitsToHex(t.rounds[0].R)}</td></tr>${t.rounds.slice(1).map(r => `<tr><td>${r.i}</td><td>${DES.bitsToHex(r.K)}</td><td>${DES.bitsToHex(r.L)}</td><td>${DES.bitsToHex(r.R)}</td></tr>`).join('')}</table></div>` },
       { title: '12. Échange final et IP⁻¹', html: `<p>On recolle D<sub>16</sub> ‖ G<sub>16</sub> (les moitiés sont échangées) et on applique la permutation inverse.</p>${tableHtml(DES.FP, 8)}<div class="out"><span class="k">D16‖G16 </span>${bs(t.preout)}\n<span class="k">IP⁻¹    </span>${bs(t.out)}\n<span class="k">Résultat </span><span class="v">${t.hex}</span>  ${dec ? '(clair)' : '(chiffré)'}</div><p class="small muted">Vérification : déchiffrer ${t.hex} avec la même clé redonne ${DES[dec ? 'encryptBlock' : 'decryptBlock'](t.hex, kh)}.</p>` }
     ];
     CL.stepper($('#des-steps'), steps);
@@ -166,7 +166,7 @@
     for (const mode of ['ECB', 'CBC', 'CFB', 'CTR']) {
       const hx = res[mode].map(toHex), counts = {}; hx.forEach(h => counts[h] = (counts[h] || 0) + 1);
       const ok = decs[mode].flat().every((v, i) => v === mp[i]);
-      html += `<p style="margin:12px 0 2px"><strong>${mode}</strong> ${Object.values(counts).some(c => c > 1) ? '<span class="pill bad">blocs répétés visibles</span>' : '<span class="pill good">aucune répétition</span>'} <span class="small muted">${ok ? '✔ déchiffrement vérifié' : '✘'}</span></p><div class="blocks">${hx.map(h => `<span style="${counts[h] > 1 ? 'background:' + color(h) + ';border-color:transparent' : ''}">${h.toUpperCase()}</span>`).join('')}</div>`;
+      html += `<p style="margin:12px 0 2px"><strong>${mode}</strong> ${Object.values(counts).some(c => c > 1) ? '<span class="pill bad">blocs répétés visibles</span>' : '<span class="pill good">aucune répétition</span>'} <span class="small muted">${ok ? 'déchiffrement vérifié' : 'non'}</span></p><div class="blocks">${hx.map(h => `<span style="${counts[h] > 1 ? 'background:' + color(h) + ';border-color:transparent' : ''}">${h.toUpperCase()}</span>`).join('')}</div>`;
     }
     $('#md-out').innerHTML = html;
   }
@@ -191,10 +191,10 @@
     const t2 = performance.now();
     $('#mi-out').innerHTML =
       `<span class="k">Couples connus  </span>("OK" → ${h4(C1)}), ("GO" → ${h4(C2)})\n\n` +
-      `<span class="k">Force brute     </span>${bf.toLocaleString('fr-FR')} essais de (K1, K2) — ${(t1 - t0).toFixed(1)} ms\n` +
-      `<span class="k">Par le milieu   </span>${ops} opérations (256 chiffrements + 256 déchiffrements), table de 256 valeurs — ${(t2 - t1).toFixed(1)} ms\n` +
+      `<span class="k">Force brute     </span>${bf.toLocaleString('fr-FR')} essais de (K1, K2), ${(t1 - t0).toFixed(1)} ms\n` +
+      `<span class="k">Par le milieu   </span>${ops} opérations (256 chiffrements + 256 déchiffrements), table de 256 valeurs, ${(t2 - t1).toFixed(1)} ms\n` +
       `<span class="k">Candidats avec le 1er couple </span>${cand}  → filtrés par le 2e couple\n` +
-      `<span class="k">Clés trouvées   </span><span class="v">${found.map(([a, b]) => `(K1=${a}, K2=${b})`).join(' ')}</span> ${found.some(([a, b]) => a === k1 && b === k2) ? '<span class="ok">✔ contient la vraie clé</span>' : ''}\n\n` +
+      `<span class="k">Clés trouvées   </span><span class="v">${found.map(([a, b]) => `(K1=${a}, K2=${b})`).join(' ')}</span> ${found.some(([a, b]) => a === k1 && b === k2) ? '<span class="ok">contient la vraie clé</span>' : ''}\n\n` +
       `Gain : ${Math.round(bf / ops)} fois moins d'opérations. Pour le double DES : 2 × 2⁵⁶ au lieu de 2¹¹².`;
   }
   on('#mi-go', 'click', mitm); mitm();
@@ -207,7 +207,7 @@
     const a = DES.encryptBlock(m, k1), b = DES.decryptBlock(a, k2), c = DES.encryptBlock(b, k3);
     const back = DES.decryptBlock(DES.encryptBlock(DES.decryptBlock(c, k3), k2), k1);
     $('#t-out').innerHTML = `<span class="k">1. E(K1, M)  </span>${a}\n<span class="k">2. D(K2, ·)  </span>${b}\n<span class="k">3. E(K3, ·)  </span><span class="v">${c}</span>  ← chiffré 3DES\n` +
-      `<span class="k">Déchiffrement D(K1, E(K2, D(K3, C))) </span>${back} ${back === m.toUpperCase() ? '<span class="ok">✔</span>' : ''}\n` +
+      `<span class="k">Déchiffrement D(K1, E(K2, D(K3, C))) </span>${back} ${back === m.toUpperCase() ? '<span class="ok">OK</span>' : ''}\n` +
       (k1.toUpperCase() === k2.toUpperCase() && k2.toUpperCase() === k3.toUpperCase() ? `\n<span class="hl">K1 = K2 = K3 : on retrouve DES simple = ${DES.encryptBlock(m, k1)}</span>` : (k1.toUpperCase() === k3.toUpperCase() ? '\n<span class="k">K1 = K3 : variante à 2 clés (des-ede)</span>' : '\n<span class="k">3 clés distinctes (des-ede3)</span>'));
   }
   on('#t-go', 'click', tdes); tdes();
@@ -232,7 +232,7 @@
     if (!okM || !okK) { $('#aes-steps').innerHTML = '<div class="out">Bloc : 32 hex. Clé : 32, 48 ou 64 hex.</div>'; return; }
     const r = AES.encryptBlock(Array.from(fromHex(mh)), Array.from(fromHex(kh)));
     const steps = r.trace.map((t, i) => ({
-      title: (t.round === 0 ? 'Préparation' : `Tour ${t.round} / ${r.Nr}`) + ' — ' + t.step,
+      title: (t.round === 0 ? 'Préparation' : `Tour ${t.round} / ${r.Nr}`) + ' : ' + t.step,
       html: `<p>${OPS[t.step]}${t.step === 'ShiftRows' && t.round === r.Nr ? '' : ''}${t.round === r.Nr && t.step === 'ShiftRows' ? ' <em>Dernier tour : pas de MixColumns.</em>' : ''}</p>
         <div style="display:flex;gap:26px;flex-wrap:wrap;align-items:center">
           ${i > 0 ? `<div><div class="label">Avant</div>${matrix(r.trace[i - 1].state)}</div><div style="font-size:1.4rem;color:var(--muted)">→</div>` : ''}

@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Chiffrement symétrique — DES, modes, AES | CryptoLab</title>
+<title>Chiffrement symétrique : DES, modes, AES | CryptoLab</title>
 <meta name="description" content="Chiffrement par bloc et par flot, schéma de Feistel, DES tour par tour, modes ECB/CBC/CFB/CTR, attaque par le milieu, 3DES et AES, avec outils interactifs.">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/css/style.css?v=1">
+<link rel="stylesheet" href="assets/css/style.css?v=2">
 </head>
 <body>
 <div class="layout">
@@ -39,7 +39,7 @@
   <div class="table-wrap" style="max-width:320px"><table><tr><th>a</th><th>b</th><th>a ⊕ b</th></tr><tr><td>0</td><td>0</td><td>0</td></tr><tr><td>0</td><td>1</td><td>1</td></tr><tr><td>1</td><td>0</td><td>1</td></tr><tr><td>1</td><td>1</td><td>0</td></tr></table></div>
 
   <div class="lab" id="lab-rc4">
-    <div class="lab-title">Laboratoire — chiffrement par flot avec RC4</div>
+    <div class="lab-title">Laboratoire : chiffrement par flot avec RC4</div>
     <p class="lab-desc">RC4 (Rivest Cipher 4) produit un flot de clé à partir de votre clé ; chaque octet du message est XORé avec un octet du flot.</p>
     <div class="row">
       <div class="field wide"><label for="rc4-msg">Message</label><input type="text" id="rc4-msg" value="Attaque à l'aube"></div>
@@ -96,7 +96,7 @@ R<sub>i</sub> = L<sub>i−1</sub> ⊕ f(R<sub>i−1</sub>, K<sub>i</sub>)</pre>
   </div>
 
   <div class="lab" id="lab-feistel">
-    <div class="lab-title">Laboratoire — un mini-Feistel sur 16 bits</div>
+    <div class="lab-title">Laboratoire : un mini-Feistel sur 16 bits</div>
     <p class="lab-desc">Bloc de 2 caractères (2 × 8 bits), 4 tours, clé de 8 bits. La fonction f(R, K) = S(R ⊕ K) utilise la S-box d'AES : elle n'a pas besoin d'être inversible.</p>
     <div class="row">
       <div class="field narrow"><label for="fe-msg">Bloc (2 car.)</label><input type="text" id="fe-msg" value="OK" maxlength="2"></div>
@@ -106,7 +106,7 @@ R<sub>i</sub> = L<sub>i−1</sub> ⊕ f(R<sub>i−1</sub>, K<sub>i</sub>)</pre>
     <div class="out" id="fe-out"></div>
   </div>
 
-  <h2 id="des">DES — Data Encryption Standard</h2>
+  <h2 id="des">DES (Data Encryption Standard)</h2>
   <div class="prose">
     <p>Dérivé du chiffre <em>Lucifer</em> d'IBM et standardisé en 1977, DES chiffre des blocs de <strong>64 bits</strong> avec une clé de <strong>64 bits dont 56 utiles</strong> (8 bits de parité). C'est un schéma de Feistel à <strong>16 tours</strong>.</p>
     <p>Lors des concours « DES Challenge » de RSA Security, la machine spécialisée <em>Deep Crack</em> de l'EFF, associée au réseau distributed.net, a retrouvé une clé par force brute en <strong>22 h 15 min</strong> (janvier 1999) : 56 bits ne suffisent plus. DES reste pourtant l'exemple idéal pour comprendre un chiffrement par bloc.</p>
@@ -128,7 +128,7 @@ R<sub>i</sub> = L<sub>i−1</sub> ⊕ f(R<sub>i−1</sub>, K<sub>i</sub>)</pre>
   <h3 id="sbox">Lire une S-box</h3>
   <p class="prose">Une S-box reçoit 6 bits <code>b1 b2 b3 b4 b5 b6</code>. Les bits extrêmes <code>b1 b6</code> donnent le <strong>numéro de ligne</strong> (0 à 3), les 4 bits du milieu <code>b2…b5</code> le <strong>numéro de colonne</strong> (0 à 15). La case lue est la sortie sur 4 bits. Exemple du cours : avec S<sub>1</sub> et l'entrée <code>101110</code>, ligne <code>10</code> = 2, colonne <code>0111</code> = 7, sortie 11 = <code>1011</code>.</p>
   <div class="lab" id="lab-sbox">
-    <div class="lab-title">Laboratoire — explorateur de S-box</div>
+    <div class="lab-title">Laboratoire : explorateur de S-box</div>
     <div class="row">
       <div class="field narrow"><label for="sb-n">S-box</label><select id="sb-n"></select></div>
       <div class="field narrow"><label for="sb-in">Entrée (6 bits)</label><input type="text" id="sb-in" value="101110" maxlength="6"></div>
@@ -149,7 +149,7 @@ R<sub>i</sub> = L<sub>i−1</sub> ⊕ f(R<sub>i−1</sub>, K<sub>i</sub>)</pre>
   </div>
 
   <div class="lab" id="lab-des">
-    <div class="lab-title">Laboratoire — DES pas à pas</div>
+    <div class="lab-title">Laboratoire : DES pas à pas</div>
     <p class="lab-desc">Valeurs par défaut : l'exercice du cours (M = FEDCBA9876543210, K = 9876543210FEDCBA). Parcourez chaque étape du premier tour, puis le tableau des 16 tours.</p>
     <div class="row">
       <div class="field"><label for="des-m">Message (16 hex)</label><input type="text" id="des-m" value="FEDCBA9876543210" maxlength="16"></div>
@@ -164,14 +164,14 @@ R<sub>i</sub> = L<sub>i−1</sub> ⊕ f(R<sub>i−1</sub>, K<sub>i</sub>)</pre>
   <h2 id="modes">Les modes opératoires</h2>
   <p class="prose">DES chiffre 64 bits, AES 128 bits. Pour un message plus long, on enchaîne l'algorithme selon un <strong>mode opératoire</strong>. Le choix du mode change radicalement la sécurité.</p>
   <div class="grid c2">
-    <div class="card"><h4>ECB — Electronic Code Book</h4><p class="small"><code>C<sub>i</sub> = E<sub>K</sub>(M<sub>i</sub>)</code><br>Chaque bloc est chiffré indépendamment, comme dans un « catalogue de codes ».</p><p class="small"><span class="pill bad">Faible</span> Deux blocs clairs identiques donnent deux blocs chiffrés identiques : les motifs restent visibles. Un attaquant peut aussi supprimer, dupliquer ou échanger des blocs sans être détecté.</p></div>
-    <div class="card"><h4>CBC — Cipher Block Chaining</h4><p class="small"><code>C<sub>i</sub> = E<sub>K</sub>(M<sub>i</sub> ⊕ C<sub>i−1</sub>)</code>, avec <code>C<sub>0</sub> = IV</code><br>Chaque bloc est mélangé au chiffré précédent. Il faut un <strong>vecteur d'initialisation</strong> (IV) aléatoire.</p><p class="small"><span class="pill good">Masque les motifs</span> <span class="pill warn">Séquentiel</span> Le chiffrement ne peut pas être parallélisé.</p></div>
-    <div class="card"><h4>CFB — Cipher Feedback</h4><p class="small"><code>C<sub>i</sub> = M<sub>i</sub> ⊕ E<sub>K</sub>(C<sub>i−1</sub>)</code><br>Transforme le chiffrement par bloc en chiffrement par flot : E<sub>K</sub> ne sert qu'à produire le flot de clé.</p><p class="small"><span class="pill good">Données au fil de l'eau</span> <span class="pill warn">Non parallélisable</span> Une erreur de transmission se propage sur plusieurs blocs.</p></div>
-    <div class="card"><h4>CTR — Counter</h4><p class="small"><code>C<sub>i</sub> = M<sub>i</sub> ⊕ E<sub>K</sub>(IV + i)</code><br>On chiffre un compteur pour produire le flot.</p><p class="small"><span class="pill good">Parallélisable</span> <span class="pill good">Pas de propagation d'erreur</span> Base du mode AES-GCM utilisé par TLS.</p></div>
+    <div class="card"><h4>ECB (Electronic Code Book)</h4><p class="small"><code>C<sub>i</sub> = E<sub>K</sub>(M<sub>i</sub>)</code><br>Chaque bloc est chiffré indépendamment, comme dans un « catalogue de codes ».</p><p class="small"><span class="pill bad">Faible</span> Deux blocs clairs identiques donnent deux blocs chiffrés identiques : les motifs restent visibles. Un attaquant peut aussi supprimer, dupliquer ou échanger des blocs sans être détecté.</p></div>
+    <div class="card"><h4>CBC (Cipher Block Chaining)</h4><p class="small"><code>C<sub>i</sub> = E<sub>K</sub>(M<sub>i</sub> ⊕ C<sub>i−1</sub>)</code>, avec <code>C<sub>0</sub> = IV</code><br>Chaque bloc est mélangé au chiffré précédent. Il faut un <strong>vecteur d'initialisation</strong> (IV) aléatoire.</p><p class="small"><span class="pill good">Masque les motifs</span> <span class="pill warn">Séquentiel</span> Le chiffrement ne peut pas être parallélisé.</p></div>
+    <div class="card"><h4>CFB (Cipher Feedback)</h4><p class="small"><code>C<sub>i</sub> = M<sub>i</sub> ⊕ E<sub>K</sub>(C<sub>i−1</sub>)</code><br>Transforme le chiffrement par bloc en chiffrement par flot : E<sub>K</sub> ne sert qu'à produire le flot de clé.</p><p class="small"><span class="pill good">Données au fil de l'eau</span> <span class="pill warn">Non parallélisable</span> Une erreur de transmission se propage sur plusieurs blocs.</p></div>
+    <div class="card"><h4>CTR (Counter)</h4><p class="small"><code>C<sub>i</sub> = M<sub>i</sub> ⊕ E<sub>K</sub>(IV + i)</code><br>On chiffre un compteur pour produire le flot.</p><p class="small"><span class="pill good">Parallélisable</span> <span class="pill good">Pas de propagation d'erreur</span> Base du mode AES-GCM utilisé par TLS.</p></div>
   </div>
 
   <div class="lab" id="lab-ecb">
-    <div class="lab-title">Laboratoire — pourquoi ECB fuit l'information</div>
+    <div class="lab-title">Laboratoire : pourquoi ECB fuit l'information</div>
     <p class="lab-desc">L'image de gauche est chiffrée avec AES-128 : chaque groupe de 16 pixels forme un bloc. En ECB, les blocs identiques (fond uni) donnent des blocs chiffrés identiques et la forme reste lisible. En CBC, tout devient bruit.</p>
     <div class="row">
       <div class="field"><label for="ecb-text">Texte dessiné</label><input type="text" id="ecb-text" value="SECRET" maxlength="8"></div>
@@ -185,7 +185,7 @@ R<sub>i</sub> = L<sub>i−1</sub> ⊕ f(R<sub>i−1</sub>, K<sub>i</sub>)</pre>
   </div>
 
   <div class="lab" id="lab-modes">
-    <div class="lab-title">Laboratoire — comparer les modes sur un texte</div>
+    <div class="lab-title">Laboratoire : comparer les modes sur un texte</div>
     <p class="lab-desc">Le message est découpé en blocs de 8 octets et chiffré avec DES. Les blocs chiffrés identiques sont colorés de la même façon.</p>
     <div class="row">
       <div class="field wide"><label for="md-msg">Message</label><input type="text" id="md-msg" value="BONJOUR!BONJOUR!BONJOUR!FIN....."></div>
@@ -208,7 +208,7 @@ R<sub>i</sub> = L<sub>i−1</sub> ⊕ f(R<sub>i−1</sub>, K<sub>i</sub>)</pre>
     <p>Coût : environ 2 × 2<sup>56</sup> opérations et 2<sup>56</sup> valeurs en mémoire. Le double DES n'est donc <strong>pas plus sûr que DES</strong>.</p>
   </div>
   <div class="lab" id="lab-mitm">
-    <div class="lab-title">Laboratoire — attaque par le milieu sur un mini-chiffre</div>
+    <div class="lab-title">Laboratoire : attaque par le milieu sur un mini-chiffre</div>
     <p class="lab-desc">Le mini-Feistel ci-dessus (clé de 8 bits) est appliqué deux fois. Clé totale : 16 bits, soit 65 536 couples. Comparez la force brute et l'attaque par le milieu.</p>
     <div class="row">
       <div class="field narrow"><label for="mi-k1">K1 secrète</label><input type="number" id="mi-k1" value="91" min="0" max="255"></div>
@@ -228,7 +228,7 @@ R<sub>i</sub> = L<sub>i−1</sub> ⊕ f(R<sub>i−1</sub>, K<sub>i</sub>)</pre>
     </ul>
   </div>
   <div class="lab" id="lab-3des">
-    <div class="lab-title">Laboratoire — 3DES EDE</div>
+    <div class="lab-title">Laboratoire : 3DES EDE</div>
     <div class="row">
       <div class="field"><label for="t-m">Bloc (hex)</label><input type="text" id="t-m" value="0123456789ABCDEF"></div>
       <div class="field"><label for="t-k1">K1</label><input type="text" id="t-k1" value="133457799BBCDFF1"></div>
@@ -239,7 +239,7 @@ R<sub>i</sub> = L<sub>i−1</sub> ⊕ f(R<sub>i−1</sub>, K<sub>i</sub>)</pre>
     <div class="out" id="t-out"></div>
   </div>
 
-  <h2 id="aes">AES — Advanced Encryption Standard</h2>
+  <h2 id="aes">AES (Advanced Encryption Standard)</h2>
   <div class="prose">
     <p>Choisi en 2000 pour remplacer DES (algorithme <em>Rijndael</em>), AES est aujourd'hui le chiffrement symétrique de référence.</p>
   </div>
@@ -250,15 +250,15 @@ R<sub>i</sub> = L<sub>i−1</sub> ⊕ f(R<sub>i−1</sub>, K<sub>i</sub>)</pre>
   <div class="prose">
     <p>Le bloc fait toujours <strong>128 bits</strong>, vu comme une matrice 4 × 4 d'octets (l'<em>état</em>). AES n'utilise <strong>pas</strong> Feistel mais un <strong>réseau de substitution-permutation (SPN)</strong> : chaque opération s'applique au bloc entier, sans découpage gauche/droite. Chaque tour enchaîne :</p>
     <ol>
-      <li><strong>SubBytes</strong> — chaque octet est remplacé via une S-box (inverse dans GF(2<sup>8</sup>) + transformation affine) : la confusion.</li>
-      <li><strong>ShiftRows</strong> — la ligne 2 est décalée d'une case vers la gauche, la ligne 3 de deux, la ligne 4 de trois.</li>
-      <li><strong>MixColumns</strong> — chaque colonne est multipliée par une matrice fixe dans GF(2<sup>8</sup>) : combinée à ShiftRows, c'est la diffusion. Absente du dernier tour.</li>
-      <li><strong>AddRoundKey</strong> — XOR de l'état avec la clé de tour.</li>
+      <li><strong>SubBytes</strong> : chaque octet est remplacé via une S-box (inverse dans GF(2<sup>8</sup>) + transformation affine) : la confusion.</li>
+      <li><strong>ShiftRows</strong> : la ligne 2 est décalée d'une case vers la gauche, la ligne 3 de deux, la ligne 4 de trois.</li>
+      <li><strong>MixColumns</strong> : chaque colonne est multipliée par une matrice fixe dans GF(2<sup>8</sup>) : combinée à ShiftRows, c'est la diffusion. Absente du dernier tour.</li>
+      <li><strong>AddRoundKey</strong> : XOR de l'état avec la clé de tour.</li>
     </ol>
     <p>Un AddRoundKey initial précède le premier tour.</p>
   </div>
   <div class="lab" id="lab-aes">
-    <div class="lab-title">Laboratoire — AES pas à pas</div>
+    <div class="lab-title">Laboratoire : AES pas à pas</div>
     <p class="lab-desc">Valeurs par défaut : le vecteur de test officiel FIPS-197 (résultat attendu en AES-128 : 69c4e0d86a7b0430d8cdb78070b4c55a). Les cases modifiées par chaque opération sont surlignées.</p>
     <div class="row">
       <div class="field wide"><label for="aes-m">Bloc clair (32 hex)</label><input type="text" id="aes-m" value="00112233445566778899aabbccddeeff"></div>
@@ -272,9 +272,9 @@ R<sub>i</sub> = L<sub>i−1</sub> ⊕ f(R<sub>i−1</sub>, K<sub>i</sub>)</pre>
   <div id="quiz-box"></div>
 </main>
 </div>
-<script src="assets/js/app.js?v=1"></script>
-<script src="assets/js/lib/des.js?v=1"></script>
-<script src="assets/js/lib/aes.js?v=1"></script>
-<script src="assets/js/pages/symetrique.js?v=1"></script>
+<script src="assets/js/app.js?v=2"></script>
+<script src="assets/js/lib/des.js?v=2"></script>
+<script src="assets/js/lib/aes.js?v=2"></script>
+<script src="assets/js/pages/symetrique.js?v=2"></script>
 </body>
 </html>

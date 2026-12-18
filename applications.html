@@ -6,7 +6,7 @@
 <title>Signatures, certificats X.509, ASN.1 et TLS | CryptoLab</title>
 <meta name="description" content="Signature numérique, enveloppe signée et chiffrée, certificats X.509, chaîne de confiance, encodage ASN.1/DER, handshake TLS 1.2 et 1.3, HTTPS avec OpenSSL, Apache et Tomcat.">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/css/style.css?v=1">
+<link rel="stylesheet" href="assets/css/style.css?v=2">
 </head>
 <body>
 <div class="layout">
@@ -24,7 +24,7 @@
   </div>
   <div class="callout key"><strong>Ce que garantit une signature</strong><strong>Intégrité</strong> (la moindre modification change H(M)), <strong>authentification</strong> de l'auteur et <strong>non-répudiation</strong> : seule la clé privée d'Alice a pu produire S, elle ne peut pas nier. On signe l'empreinte et non le message : c'est plus rapide et la taille ne dépend pas du message.</div>
   <div class="lab" id="lab-sig">
-    <div class="lab-title">Laboratoire — signer et vérifier (RSA 1024 bits + SHA-256)</div>
+    <div class="lab-title">Laboratoire : signer et vérifier (RSA 1024 bits + SHA-256)</div>
     <p class="lab-desc">Une paire de clés RSA est générée dans votre navigateur. Modifiez le message reçu pour voir la vérification échouer.</p>
     <div class="row">
       <div class="field wide"><label for="sg-m">Message signé par Alice</label><input type="text" id="sg-m" value="Je dois 50 euros à Bob. Alice"></div>
@@ -61,7 +61,7 @@
     <p>Exemple : <strong>KeyUsage</strong> (OID 2.5.29.15) précise les usages autorisés de la clé publique. Une clé peut par exemple servir à signer mais pas à chiffrer.</p>
   </div>
   <div class="lab" id="lab-ku">
-    <div class="lab-title">Laboratoire — composer un KeyUsage</div>
+    <div class="lab-title">Laboratoire : composer un KeyUsage</div>
     <div id="ku-boxes" class="grid c2"></div>
     <div class="out" id="ku-out"></div>
   </div>
@@ -72,7 +72,7 @@
   </div>
   <div class="callout example"><strong>Cas réel : quand un intermédiaire expire</strong>Le 4 avril 2015, un certificat intermédiaire de Google (Google Internet Authority G2) a expiré dans la chaîne de confiance de Gmail. Des clients de messagerie ont affiché des alertes de sécurité jusqu'au remplacement du certificat, le jour même. Un seul maillon invalide suffit à rendre toute la chaîne invalide.</div>
   <div class="lab" id="lab-chain">
-    <div class="lab-title">Laboratoire — valider une chaîne de certificats</div>
+    <div class="lab-title">Laboratoire : valider une chaîne de certificats</div>
     <p class="lab-desc">Simulez des problèmes et observez la décision du navigateur et l'alerte TLS correspondante.</p>
     <div class="grid c2">
       <label class="small"><input type="checkbox" data-c="rootUnknown"> AC racine absente du magasin de confiance</label>
@@ -95,7 +95,7 @@
   </div>
   <p class="prose small">L'octet de type se lit ainsi : 2 bits de <strong>classe</strong> (00 = universel), 1 bit <strong>primitif (0) / construit (1)</strong>, 5 bits de <strong>numéro de type</strong>. Exemples du cours : l'entier 49 → <code>00000010 00000001 00110001</code> (02 01 31) ; la chaîne « xy » → <code>00000100 00000010 01111000 01111001</code> (04 02 78 79).</p>
   <div class="lab" id="lab-der">
-    <div class="lab-title">Laboratoire — encodeur DER</div>
+    <div class="lab-title">Laboratoire : encodeur DER</div>
     <div class="row">
       <div class="field narrow"><label for="der-t">Type</label><select id="der-t"><option value="int">INTEGER</option><option value="bool">BOOLEAN</option><option value="null">NULL</option><option value="oct">OCTET STRING</option><option value="utf8">UTF8String</option><option value="oid">OBJECT IDENTIFIER</option><option value="seq">SEQUENCE (version + numéro de série)</option></select></div>
       <div class="field wide"><label for="der-v">Valeur</label><input type="text" id="der-v" value="49"></div>
@@ -218,9 +218,9 @@ keytool -list -keystore keystore.jks
   <div id="quiz-box"></div>
 </main>
 </div>
-<script src="assets/js/app.js?v=1"></script>
-<script src="assets/js/lib/nummath.js?v=1"></script>
-<script src="assets/js/lib/hash.js?v=1"></script>
-<script src="assets/js/pages/applications.js?v=1"></script>
+<script src="assets/js/app.js?v=2"></script>
+<script src="assets/js/lib/nummath.js?v=2"></script>
+<script src="assets/js/lib/hash.js?v=2"></script>
+<script src="assets/js/pages/applications.js?v=2"></script>
 </body>
 </html>

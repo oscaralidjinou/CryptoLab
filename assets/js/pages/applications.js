@@ -1,4 +1,4 @@
-/* Module 05 — signatures, certificats, ASN.1, TLS */
+/* Module 05 : signatures, certificats, ASN.1, TLS */
 (function () {
   'use strict';
   const { $, $$, esc, on, utf8, toHex } = CL;
@@ -26,7 +26,7 @@
     const back = N.modPow(sig, K.e, K.n).toString(16).padStart(64, '0');
     const ok = back === h;
     $('#sg-vout').innerHTML = `<span class="k">1. h' = SHA-256(M reçu) </span>${ok ? h : CL.diffHex(back, h)}\n<span class="k">2. S^e mod n            </span>${back}\n` +
-      (ok ? '<span class="ok">✔ Les deux valeurs sont identiques : le message est intact et vient bien du détenteur de la clé privée.</span>' : '<span class="ko">✘ Les valeurs diffèrent : le message a été modifié (ou la signature ne vient pas d\'Alice).</span>');
+      (ok ? '<span class="ok">Les deux valeurs sont identiques : le message est intact et vient bien du détenteur de la clé privée.</span>' : '<span class="ko">Les valeurs diffèrent : le message a été modifié (ou la signature ne vient pas d\'Alice).</span>');
   }
   on('#sg-go', 'click', doSign); on('#sg-r', 'input', verify);
   setTimeout(doSign, 50);
@@ -56,7 +56,7 @@
     ['Extended Key Usage', 'serverAuth (TLS Web Server Authentication)', 'V3', 'Usages applicatifs : authentification de serveur TLS, de client, signature de code, e-mail…'],
     ['Subject Alt Name', 'DNS:www.exemple.fr, DNS:exemple.fr', 'V3', 'Noms alternatifs. Les navigateurs vérifient le nom de domaine ici (et non plus dans le CN).'],
     ['Basic Constraints (critique)', 'CA:FALSE', 'V3', 'Indique si le certificat est celui d\'une AC (CA:TRUE) autorisée à signer d\'autres certificats.'],
-    ['Signature de l\'AC', '5E:0A:91:…:7B (256 octets)', '—', 'Signature, par la clé privée de l\'émetteur, de toute la partie « tbsCertificate » ci-dessus. Vérifiée avec la clé publique de l\'AC.']
+    ['Signature de l\'AC', '5E:0A:91:…:7B (256 octets)', '-', 'Signature, par la clé privée de l\'émetteur, de toute la partie « tbsCertificate » ci-dessus. Vérifiée avec la clé publique de l\'AC.']
   ];
   $('#cert-view').innerHTML = FIELDS.map((f, i) => `<div data-f="${i}" style="cursor:pointer;border-bottom:1px dashed var(--line)"><span class="pill" style="margin-right:6px">${f[2]}</span><strong>${f[0]}</strong> : <span class="muted">${esc(f[1])}</span></div>`).join('');
   on('#cert-view', 'click', e => {
@@ -69,7 +69,7 @@
 
   /* ---------- KeyUsage ---------- */
   const KU = [['digitalSignature', 'clé d\'authentification (signature TLS, ECDHE signé)'], ['nonRepudiation', 'clé de signature engageante (contentCommitment)'], ['keyEncipherment', 'clé de confidentialité : chiffrer une clé (RSA)'], ['dataEncipherment', 'chiffrer directement des données'], ['keyAgreement', 'échange de clé (ECDH)'], ['keyCertSign', 'signer des certificats : réservé aux AC'], ['cRLSign', 'signer des listes de révocation (CRL)'], ['encipherOnly', 'avec keyAgreement : chiffrement seulement'], ['decipherOnly', 'avec keyAgreement : déchiffrement seulement']];
-  $('#ku-boxes').innerHTML = KU.map((k, i) => `<label class="small"><input type="checkbox" data-b="${i}" ${i === 0 || i === 2 ? 'checked' : ''}> <strong>${k[0]} (${i})</strong> — ${k[1]}</label>`).join('');
+  $('#ku-boxes').innerHTML = KU.map((k, i) => `<label class="small"><input type="checkbox" data-b="${i}" ${i === 0 || i === 2 ? 'checked' : ''}> <strong>${k[0]} (${i})</strong> : ${k[1]}</label>`).join('');
   function ku() {
     const on_ = $$('#ku-boxes input').filter(x => x.checked).map(x => +x.dataset.b);
     const bits = Array(9).fill(0); on_.forEach(b => bits[b] = 1);
@@ -85,7 +85,7 @@
   /* ---------- Chaîne de confiance ---------- */
   function chain() {
     const c = {}; $$('#lab-chain input').forEach(x => c[x.dataset.c] = x.checked);
-    const node = (title, sub, bad, why) => `<div class="card" style="border-color:${bad ? 'var(--bad)' : 'var(--good)'};text-align:center;min-width:180px"><strong>${title}</strong><div class="small muted">${sub}</div><div class="small" style="color:${bad ? 'var(--bad)' : 'var(--good)'}">${bad ? '✘ ' + why : '✔ valide'}</div></div>`;
+    const node = (title, sub, bad, why) => `<div class="card" style="border-color:${bad ? 'var(--bad)' : 'var(--good)'};text-align:center;min-width:180px"><strong>${title}</strong><div class="small muted">${sub}</div><div class="small" style="color:${bad ? 'var(--bad)' : 'var(--good)'}">${bad ? '' + why : 'valide'}</div></div>`;
     const arrow = '<div style="align-self:center;color:var(--muted);font-size:1.3rem">→</div>';
     const root = c.rootUnknown ? 'inconnue du magasin' : '';
     const inter = [c.interExpired && 'expiré', c.interNoCA && 'pas de keyCertSign'].filter(Boolean).join(', ');
@@ -99,7 +99,7 @@
     if (c.rootUnknown) errs.push(['unknown_ca', 'La chaîne ne remonte à aucune racine de confiance (ex. AC autosignée de test).']);
     if (c.leafName) errs.push(['certificate_unknown', 'Le certificat est valide, mais pour un autre nom : le navigateur affiche une erreur de nom (ex. NET::ERR_CERT_COMMON_NAME_INVALID).']);
     $('#chain-out').innerHTML = `<div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">${node('AC racine', 'autosignée, dans le navigateur', !!root, root)}${arrow}${node('AC intermédiaire', 'signée par la racine', !!inter, inter)}${arrow}${node('www.exemple.fr', 'signé par l\'intermédiaire', !!leaf, leaf)}</div>` +
-      `<div class="out">${errs.length ? `<span class="ko">Connexion refusée.</span>\n${errs.map(([a, w]) => `<span class="hl">alerte ${a}</span> — ${w}`).join('\n')}` : '<span class="ok">✔ Chaîne valide : signatures, dates, usages, révocation et nom vérifiés. Le cadenas s\'affiche.</span>'}</div>`;
+      `<div class="out">${errs.length ? `<span class="ko">Connexion refusée.</span>\n${errs.map(([a, w]) => `<span class="hl">alerte ${a}</span> : ${w}`).join('\n')}` : '<span class="ok">Chaîne valide : signatures, dates, usages, révocation et nom vérifiés. Le cadenas s\'affiche.</span>'}</div>`;
   }
   on('#lab-chain', 'change', chain); chain();
 
@@ -168,7 +168,7 @@
       { from: 0, to: 1, label: 'Finished', explain: 'Premier message chiffré : un MAC de tout le handshake. Si un attaquant a modifié un message (par exemple retiré les suites fortes), la vérification échoue.' },
       { from: 1, to: 0, label: 'ChangeCipherSpec', explain: 'Le serveur passe à son tour aux paramètres négociés.' },
       { from: 1, to: 0, label: 'Finished', explain: 'Le serveur prouve à son tour qu\'il a les mêmes clés et le même historique.' },
-      { from: 0, to: 1, label: 'Application Data 🔒', explain: 'Les données (requêtes HTTP…) circulent chiffrées et authentifiées par la couche Record.' }
+      { from: 0, to: 1, label: 'Application Data (chiffré)', explain: 'Les données (requêtes HTTP…) circulent chiffrées et authentifiées par la couche Record.' }
     ]
   });
   CL.sequence($('#seq-tls13'), {
@@ -182,7 +182,7 @@
       { from: 1, to: 0, label: '{CertificateVerify}', explain: 'Le serveur <strong>signe</strong> le handshake (ECDSA, RSA-PSS ou Ed25519) avec la clé de son certificat : c\'est ce qui authentifie l\'échange ECDHE et empêche l\'homme du milieu.' },
       { from: 1, to: 0, label: '{Finished}', explain: 'MAC du handshake côté serveur.' },
       { from: 0, to: 1, label: '{Finished}', explain: 'MAC du handshake côté client. Le client peut envoyer ses données dès ce message.' },
-      { from: 0, to: 1, label: 'Application Data 🔒', explain: 'Données chiffrées (AES-GCM ou ChaCha20-Poly1305). Les clés éphémères sont effacées en fin de session : confidentialité persistante.' }
+      { from: 0, to: 1, label: 'Application Data (chiffré)', explain: 'Données chiffrées (AES-GCM ou ChaCha20-Poly1305). Les clés éphémères sont effacées en fin de session : confidentialité persistante.' }
     ]
   });
 

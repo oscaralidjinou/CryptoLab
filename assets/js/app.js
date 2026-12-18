@@ -1,4 +1,4 @@
-/* CryptoLab — composants partagés : en-tête, sommaire, thème, pas à pas, diagrammes de séquence, quiz. */
+/* CryptoLab : composants partagés : en-tête, sommaire, thème, pas à pas, diagrammes de séquence, quiz. */
 (function () {
   'use strict';
 
@@ -48,8 +48,8 @@
     header.innerHTML = `<div class="topbar-inner">
       <a class="brand" href="index.html">${LOGO}<span>CryptoLab<small>Cours interactif de cryptographie</small></span></a>
       <nav class="nav" id="nav">${PAGES.map(p => `<a href="${p.href}" class="${p.href === here ? 'active' : ''}">${p.label}</a>`).join('')}</nav>
-      <button class="icon-btn menu-btn" id="menuBtn" aria-label="Menu">☰</button>
-      <button class="icon-btn" id="themeBtn" aria-label="Changer de thème" title="Thème clair / sombre">◐</button>
+      <button class="icon-btn menu-btn" id="menuBtn" aria-label="Menu"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <button class="icon-btn" id="themeBtn" aria-label="Changer de thème" title="Thème clair / sombre"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
     </div>`;
     document.body.prepend(header);
     CL.on('#themeBtn', 'click', toggleTheme);
@@ -57,7 +57,7 @@
 
     const footer = document.createElement('footer');
     footer.className = 'site';
-    footer.innerHTML = 'CryptoLab — support d\'apprentissage de la cryptographie. Tous les calculs sont faits dans votre navigateur : aucune donnée n\'est envoyée.<br>Les petits paramètres servent à comprendre ; en production, utilisez des bibliothèques éprouvées et des tailles de clés recommandées.';
+    footer.innerHTML = 'CryptoLab : support d\'apprentissage de la cryptographie. Tous les calculs sont faits dans votre navigateur : aucune donnée n\'est envoyée.<br>Les petits paramètres servent à comprendre ; en production, utilisez des bibliothèques éprouvées et des tailles de clés recommandées.';
     document.body.append(footer);
 
     // Pagination entre modules
@@ -128,7 +128,7 @@
     el.classList.add('seq-wrap');
     el.innerHTML = `<div style="overflow-x:auto"><svg viewBox="0 0 ${W} ${H}" width="100%" style="min-width:${Math.min(W, 560)}px;max-width:${W + 40}px" role="img" aria-label="Diagramme de séquence"></svg></div>
       <div class="explain"></div>
-      <div class="controls"><button class="ghost" data-a="reset">⟲ Recommencer</button><button class="ghost" data-a="prev">← Précédent</button><button data-a="next">Message suivant →</button><button class="ghost" data-a="all">Tout afficher</button><span class="small muted" data-c></span></div>`;
+      <div class="controls"><button class="ghost" data-a="reset">Recommencer</button><button class="ghost" data-a="prev">← Précédent</button><button data-a="next">Message suivant →</button><button class="ghost" data-a="all">Tout afficher</button><span class="small muted" data-c></span></div>`;
     const svg = CL.$('svg', el), explain = CL.$('.explain', el), cnt = CL.$('[data-c]', el);
     function draw() {
       let s = '<defs>';
@@ -184,8 +184,8 @@
       CL.$$('button', box).forEach((x, t) => { if (t === q.a) x.classList.add('right'); });
       if (j === q.a) score++; else b.classList.add('wrong');
       const why = CL.$('.why', box); why.classList.remove('hide');
-      why.innerHTML = (j === q.a ? '✔ Correct. ' : '✘ Pas tout à fait. ') + (q.why || '');
-      if (answered === qs.length) CL.$('.score', el).textContent = `Score : ${score} / ${qs.length}` + (score === qs.length ? ' — parfait !' : '');
+      why.innerHTML = (j === q.a ? 'Correct. ' : 'Pas tout à fait. ') + (q.why || '');
+      if (answered === qs.length) CL.$('.score', el).textContent = `Score : ${score} / ${qs.length}` + (score === qs.length ? '. Parfait !' : '');
     });
   };
 

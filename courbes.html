@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Courbes elliptiques — addition de points, ECDH, ECDSA | CryptoLab</title>
+<title>Courbes elliptiques : addition de points, ECDH, ECDSA | CryptoLab</title>
 <meta name="description" content="Courbes elliptiques sur les réels et sur Z_p, addition de points, logarithme discret, Diffie-Hellman, ECDH, ECDHE, chiffrement EC et signature ECDSA, avec calculatrice interactive.">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/css/style.css?v=1">
+<link rel="stylesheet" href="assets/css/style.css?v=2">
 </head>
 <body>
 <div class="layout">
@@ -35,7 +35,7 @@
     <p>Pour additionner P et Q : on trace la droite (PQ), elle recoupe la courbe en un troisième point ; son <strong>symétrique par rapport à l'axe des x</strong> est P + Q. Si P = Q, on prend la tangente en P. Si P et Q sont sur une même verticale, la droite « recoupe la courbe à l'infini » : P + Q = O.</p>
   </div>
   <div class="lab" id="lab-real">
-    <div class="lab-title">Laboratoire — addition géométrique sur les réels</div>
+    <div class="lab-title">Laboratoire : addition géométrique sur les réels</div>
     <p class="lab-desc">Courbe y² = x³ − x + 1. Déplacez P et Q le long de la courbe.</p>
     <div class="row">
       <div class="field"><label for="re-p">Abscisse de P : <span id="re-pv"></span></label><input type="range" id="re-p" min="-1.3" max="2.2" step="0.01" value="-1"></div>
@@ -56,7 +56,7 @@ y₃ = λ(x₁ − x₃) − y₁       mod p        P + Q = (x₃, y₃)</pre>
   <p class="prose">« Diviser » modulo p signifie multiplier par l'<strong>inverse modulaire</strong> (algorithme d'Euclide étendu, module 02). Muni de cette addition, l'ensemble des points forme un <strong>groupe abélien</strong> : O est l'élément neutre, l'opposé de (x, y) est (x, −y).</p>
 
   <div class="lab" id="lab-zp">
-    <div class="lab-title">Laboratoire — calculatrice de courbe sur Z<sub>p</sub></div>
+    <div class="lab-title">Laboratoire : calculatrice de courbe sur Z<sub>p</sub></div>
     <p class="lab-desc">Valeurs par défaut : l'exemple du cours, y² = x³ + x + 1 sur Z<sub>23</sub>. Cliquez sur un point pour choisir P, sur un second pour Q (ou deux fois sur le même pour 2P).</p>
     <div class="row">
       <div class="field narrow"><label for="z-p">p</label><input type="number" id="z-p" value="23"></div>
@@ -79,7 +79,7 @@ y₃ = λ(x₁ − x₃) − y₁       mod p        P + Q = (x₃, y₃)</pre>
     </ul>
   </div>
   <div class="lab" id="lab-mul">
-    <div class="lab-title">Laboratoire — calculer kP, puis tenter de retrouver k</div>
+    <div class="lab-title">Laboratoire : calculer kP, puis tenter de retrouver k</div>
     <p class="lab-desc">Sur la courbe du laboratoire précédent (P = premier point sélectionné, ou le premier point de la liste).</p>
     <div class="row">
       <div class="field narrow"><label for="mu-k">k</label><input type="number" id="mu-k" value="13" min="1"></div>
@@ -110,7 +110,7 @@ y₃ = λ(x₁ − x₃) − y₁       mod p        P + Q = (x₃, y₃)</pre>
     </ol>
   </div>
   <div class="lab" id="lab-dh">
-    <div class="lab-title">Laboratoire — Diffie-Hellman classique</div>
+    <div class="lab-title">Laboratoire : Diffie-Hellman classique</div>
     <div class="row">
       <div class="field narrow"><label for="dh-p">p</label><input type="text" id="dh-p" value="23"></div>
       <div class="field narrow"><label for="dh-g">g</label><input type="text" id="dh-g" value="5"></div>
@@ -136,7 +136,7 @@ y₃ = λ(x₁ − x₃) − y₁       mod p        P + Q = (x₃, y₃)</pre>
     <div class="card"><h4>ECDHE (Éphémère)</h4><p class="small">Des clés <strong>temporaires</strong> sont tirées pour chaque session puis effacées : c'est la <strong>confidentialité persistante</strong> (<em>forward secrecy</em>). Seul, ECDHE n'authentifie personne et serait vulnérable à l'homme du milieu : on le combine donc à une <strong>signature</strong> (ECDSA ou RSA) avec une clé certifiée. C'est le cas de TLS 1.3.</p></div>
   </div>
   <div class="lab" id="lab-ecdh">
-    <div class="lab-title">Laboratoire — ECDH sur une petite courbe</div>
+    <div class="lab-title">Laboratoire : ECDH sur une petite courbe</div>
     <p class="lab-desc">Courbe y² = x³ + 2x + 2 sur Z<sub>17</sub>, point P = (5, 1) d'ordre 19.</p>
     <div class="row">
       <div class="field narrow"><label for="ec-a">k<sub>A</sub></label><input type="number" id="ec-a" value="3" min="1" max="18"></div>
@@ -157,7 +157,7 @@ y₃ = λ(x₁ − x₃) − y₁       mod p        P + Q = (x₃, y₃)</pre>
     </ol>
   </div>
   <div class="lab" id="lab-elg">
-    <div class="lab-title">Laboratoire — l'exercice du cours</div>
+    <div class="lab-title">Laboratoire : l'exercice du cours</div>
     <p class="lab-desc">Paramètres p = 11, a = 1, b = 6, P = (2, 7). Clé secrète du destinataire k = 7, aléa t = 6.</p>
     <div class="row">
       <div class="field narrow"><label for="el-k">Clé secrète</label><input type="number" id="el-k" value="7"></div>
@@ -188,7 +188,7 @@ y₃ = λ(x₁ − x₃) − y₁       mod p        P + Q = (x₃, y₃)</pre>
   </div>
   <div class="callout key"><strong>Pourquoi v = r ?</strong>u<sub>1</sub>P + u<sub>2</sub>Q = (u<sub>1</sub> + u<sub>2</sub>d)P = w(h(m) + r·d)P. Or s = k<sup>−1</sup>(h(m) + d·r), donc w = s<sup>−1</sup> = k·(h(m) + d·r)<sup>−1</sup>. On obtient exactement kP, dont l'abscisse donne r.</div>
   <div class="lab" id="lab-ecdsa">
-    <div class="lab-title">Laboratoire — signer et vérifier avec ECDSA</div>
+    <div class="lab-title">Laboratoire : signer et vérifier avec ECDSA</div>
     <p class="lab-desc">Courbe y² = x³ + x + 6 sur Z<sub>11</sub>, P = (2, 7), n = 13. h(m) = SHA-256(m) mod 13. Minuscule pour suivre les calculs, la logique est identique sur P-256.</p>
     <div class="row">
       <div class="field wide"><label for="sg-m">Message</label><input type="text" id="sg-m" value="Virement de 100 euros"></div>
@@ -210,7 +210,7 @@ y₃ = λ(x₁ − x₃) − y₁       mod p        P + Q = (x₃, y₃)</pre>
     <div class="card"><h4>Signature ECDSA</h4><p class="small">Chaque signature utilise un nonce k secret et unique. Deux signatures du même message sont différentes. Mais si k est <strong>réutilisé</strong> ou prévisible, la clé privée se calcule immédiatement.</p></div>
   </div>
   <div class="lab" id="lab-nonce">
-    <div class="lab-title">Laboratoire — réutiliser le nonce fait fuir la clé privée</div>
+    <div class="lab-title">Laboratoire : réutiliser le nonce fait fuir la clé privée</div>
     <p class="lab-desc">On signe deux messages différents avec la même clé et le même k. L'attaquant ne voit que les messages et les signatures.</p>
     <button id="nc-go">Lancer l'attaque</button>
     <div class="out" id="nc-out"></div>
@@ -221,9 +221,9 @@ y₃ = λ(x₁ − x₃) − y₁       mod p        P + Q = (x₃, y₃)</pre>
   <div id="quiz-box"></div>
 </main>
 </div>
-<script src="assets/js/app.js?v=1"></script>
-<script src="assets/js/lib/nummath.js?v=1"></script>
-<script src="assets/js/lib/hash.js?v=1"></script>
-<script src="assets/js/pages/courbes.js?v=1"></script>
+<script src="assets/js/app.js?v=2"></script>
+<script src="assets/js/lib/nummath.js?v=2"></script>
+<script src="assets/js/lib/hash.js?v=2"></script>
+<script src="assets/js/pages/courbes.js?v=2"></script>
 </body>
 </html>

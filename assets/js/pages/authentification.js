@@ -1,4 +1,4 @@
-/* Module 06 — protocoles d'authentification */
+/* Module 06 : protocoles d'authentification */
 (function () {
   'use strict';
   const { $, $$, esc, on, utf8, toHex } = CL;
@@ -35,7 +35,7 @@
   });
   CL.sequence($('#seq-refl'), {
     actors: ['Trudy (se dit Alice)', 'Bob'], intruders: [0],
-    intro: 'Version « optimisée » en 3 messages : 1) Je suis Alice, R2 — 2) R1, f(K, R2) — 3) f(K, R1). Trudy ne connaît pas K.',
+    intro: 'Version « optimisée » en 3 messages : 1) Je suis Alice, R2 ; 2) R1, f(K, R2) ; 3) f(K, R1). Trudy ne connaît pas K.',
     msgs: [
       { from: 0, to: 1, label: '[S1] Je suis Alice, R2', attack: true, explain: 'Session 1 : Trudy se fait passer pour Alice et envoie un défi R2 quelconque.' },
       { from: 1, to: 0, label: '[S1] R1, f(K, R2)', explain: 'Bob répond à R2 et défie « Alice » avec R1. Trudy ne sait pas calculer f(K, R1)…' },
@@ -129,7 +129,7 @@
         <h4 style="margin:0 0 6px">Bloc ${i + 1} ${ok ? '<span class="pill good">valide</span>' : '<span class="pill bad">invalide</span>'}</h4>
         <label>Données</label><textarea data-i="${i}" style="min-height:52px">${esc(b.data)}</textarea>
         <div class="small mono" style="margin-top:6px;word-break:break-all"><span class="muted">Précédent :</span> ${prev.slice(0, 20)}…<br><span class="muted">Nonce :</span> ${b.nonce}<br><span class="muted">Empreinte :</span> <span style="color:${ok ? 'var(--good)' : 'var(--bad)'}">${h.slice(0, 24)}…</span></div>
-        <button class="ghost" data-mine="${i}" style="margin-top:8px">⛏ Miner</button></div>`;
+        <button class="ghost" data-mine="${i}" style="margin-top:8px">Miner</button></div>`;
       prev = h; return card;
     }).join('');
     $('#bc-blocks').innerHTML = html;
@@ -137,11 +137,11 @@
   function mine(i, done) {
     const z = '0'.repeat(+$('#bc-diff').value);
     let prev = GEN; for (let j = 0; j < i; j++) prev = bhash(j, prev);
-    const btn = $(`[data-mine="${i}"]`); if (btn) { btn.disabled = true; btn.textContent = '⛏ …'; }
+    const btn = $(`[data-mine="${i}"]`); if (btn) { btn.disabled = true; btn.textContent = 'Minage…'; }
     blocks[i].nonce = 0; const t0 = performance.now();
     (function step() {
       for (let k = 0; k < 4000; k++) { if (bhash(i, prev).startsWith(z)) { render(); const b2 = $(`[data-mine="${i}"]`); if (b2) b2.insertAdjacentHTML('afterend', `<span class="small muted"> ${blocks[i].nonce.toLocaleString('fr-FR')} essais, ${((performance.now() - t0) / 1000).toFixed(2)} s</span>`); if (done) done(); return; } blocks[i].nonce++; }
-      if (btn) btn.textContent = `⛏ ${blocks[i].nonce.toLocaleString('fr-FR')}`;
+      if (btn) btn.textContent = `Minage… ${blocks[i].nonce.toLocaleString('fr-FR')}`;
       setTimeout(step, 0);
     })();
   }

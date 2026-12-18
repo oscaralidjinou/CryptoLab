@@ -1,4 +1,4 @@
-/* Module 04 — courbes elliptiques */
+/* Module 04 : courbes elliptiques */
 (function () {
   'use strict';
   const { $, esc, on } = CL;
@@ -43,7 +43,7 @@
     if (!(p > 3 && p < 200) || !N.isPrime(p)) { info.innerHTML = '<span class="ko">p doit être un nombre premier entre 5 et 199 (pour l\'affichage).</span>'; return; }
     const disc = N.nmod(4 * a ** 3 + 27 * b ** 2, p);
     curve = { p, a: N.nmod(a, p), b: N.nmod(b, p) }; pts = N.ecPoints(curve); selP = selQ = null;
-    info.innerHTML = `<span class="k">E : y² = x³ + ${curve.a}x + ${curve.b} sur Z${p}</span>\n<span class="k">4a³ + 27b² mod p = </span>${disc} ${disc ? '<span class="ok">✔ courbe non singulière</span>' : '<span class="ko">✘ courbe singulière : ce n\'est pas une courbe elliptique</span>'}\n<span class="k">Nombre de points : </span><span class="v">${pts.length} + O = ${pts.length + 1}</span>` +
+    info.innerHTML = `<span class="k">E : y² = x³ + ${curve.a}x + ${curve.b} sur Z${p}</span>\n<span class="k">4a³ + 27b² mod p = </span>${disc} ${disc ? '<span class="ok">courbe non singulière</span>' : '<span class="ko">courbe singulière : ce n\'est pas une courbe elliptique</span>'}\n<span class="k">Nombre de points : </span><span class="v">${pts.length} + O = ${pts.length + 1}</span>` +
       (pts.length <= 40 ? `\n${pts.map(S).join(' ')} O` : '');
     const pad = 22, sz = 400 - 2 * pad, c = v => pad + (v + 0.5) * sz / p;
     let s = `<rect x="${pad}" y="${pad}" width="${sz}" height="${sz}" fill="none" stroke="var(--line)"/>`;
@@ -68,7 +68,7 @@
     selQ = pt;
     const r = N.ecAdd(selP, selQ, curve, true);
     const ok = onC(r.R, curve);
-    $('#z-out').innerHTML = `<span class="k">P = ${S(selP)}   Q = ${S(selQ)}</span>\n${r.ex.join('\n')}\n\n<span class="k">${N.ecEq(selP, selQ) ? '2P' : 'P + Q'} = </span><span class="v">${S(r.R)}</span> ${r.R !== N.O && ok ? '<span class="ok">✔ sur la courbe</span>' : ''}`;
+    $('#z-out').innerHTML = `<span class="k">P = ${S(selP)}   Q = ${S(selQ)}</span>\n${r.ex.join('\n')}\n\n<span class="k">${N.ecEq(selP, selQ) ? '2P' : 'P + Q'} = </span><span class="v">${S(r.R)}</span> ${r.R !== N.O && ok ? '<span class="ok">sur la courbe</span>' : ''}`;
     mark();
     if (r.R !== N.O) $('#z-svg').querySelectorAll('circle').forEach(cn => { if (N.ecEq(pts[+cn.dataset.i], r.R)) { cn.dataset.r = 1; cn.setAttribute('fill', 'var(--good)'); } });
   });
@@ -110,8 +110,8 @@
     const [p, g, a, b] = v;
     const A = N.modPow(g, a, p), B = N.modPow(g, b, p), Ka = N.modPow(B, a, p), Kb = N.modPow(A, b, p);
     $('#dh-out').innerHTML = `<span class="k">Public       </span>p = ${p}, g = ${g}${N.isPrime(p) ? '' : '  <span class="ko">(p n\'est pas premier)</span>'}\n` +
-      `<span class="k">Alice        </span>secret a = ${a} → A = g^a mod p = <span class="v">${A}</span>  ⟶ envoyé\n<span class="k">Bob          </span>secret b = ${b} → B = g^b mod p = <span class="v">${B}</span>  ⟶ envoyé\n\n` +
-      `<span class="k">Alice calcule</span> B^a mod p = <span class="hl">${Ka}</span>\n<span class="k">Bob calcule  </span> A^b mod p = <span class="hl">${Kb}</span>  ${Ka === Kb ? '<span class="ok">✔ même secret partagé</span>' : '<span class="ko">✘</span>'}\n\n<span class="k">L'espion voit p, g, A et B. Pour trouver K, il devrait retrouver a à partir de A = g^a mod p : le logarithme discret.</span>`;
+      `<span class="k">Alice        </span>secret a = ${a} → A = g^a mod p = <span class="v">${A}</span>  → envoyé\n<span class="k">Bob          </span>secret b = ${b} → B = g^b mod p = <span class="v">${B}</span>  → envoyé\n\n` +
+      `<span class="k">Alice calcule</span> B^a mod p = <span class="hl">${Ka}</span>\n<span class="k">Bob calcule  </span> A^b mod p = <span class="hl">${Kb}</span>  ${Ka === Kb ? '<span class="ok">même secret partagé</span>' : '<span class="ko">non</span>'}\n\n<span class="k">L'espion voit p, g, A et B. Pour trouver K, il devrait retrouver a à partir de A = g^a mod p : le logarithme discret.</span>`;
   }
   function dhRand() {
     // Groupe MODP de 2048 bits (RFC 3526, groupe 14), générateur 2
@@ -126,7 +126,7 @@
     const ka = parseInt($('#ec-a').value, 10), kb = parseInt($('#ec-b').value, 10);
     if (!(ka >= 1 && ka <= 18 && kb >= 1 && kb <= 18)) { $('#ec-out').textContent = 'Choisissez kA et kB entre 1 et 18.'; return; }
     const A = N.ecMul(ka, P17, C17), B = N.ecMul(kb, P17, C17), Sa = N.ecMul(ka, B, C17), Sb = N.ecMul(kb, A, C17);
-    $('#ec-out').innerHTML = `<span class="k">Alice envoie kA·P = </span>${ka}·${S(P17)} = <span class="v">${S(A)}</span>\n<span class="k">Bob envoie   kB·P = </span>${kb}·${S(P17)} = <span class="v">${S(B)}</span>\n\n<span class="k">Alice : kA·(kB·P) = </span>${ka}·${S(B)} = <span class="hl">${S(Sa)}</span>\n<span class="k">Bob   : kB·(kA·P) = </span>${kb}·${S(A)} = <span class="hl">${S(Sb)}</span>\n<span class="k">Vérification (kA·kB mod 19)·P = </span>${(ka * kb) % 19}·P = ${S(N.ecMul((ka * kb) % 19 || 19, P17, C17))} ${N.ecEq(Sa, Sb) ? '<span class="ok">✔ secret commun</span>' : ''}\n<span class="k">En pratique, la clé de session est dérivée de l'abscisse du point commun (par une fonction de hachage).</span>`;
+    $('#ec-out').innerHTML = `<span class="k">Alice envoie kA·P = </span>${ka}·${S(P17)} = <span class="v">${S(A)}</span>\n<span class="k">Bob envoie   kB·P = </span>${kb}·${S(P17)} = <span class="v">${S(B)}</span>\n\n<span class="k">Alice : kA·(kB·P) = </span>${ka}·${S(B)} = <span class="hl">${S(Sa)}</span>\n<span class="k">Bob   : kB·(kA·P) = </span>${kb}·${S(A)} = <span class="hl">${S(Sb)}</span>\n<span class="k">Vérification (kA·kB mod 19)·P = </span>${(ka * kb) % 19}·P = ${S(N.ecMul((ka * kb) % 19 || 19, P17, C17))} ${N.ecEq(Sa, Sb) ? '<span class="ok">secret commun</span>' : ''}\n<span class="k">En pratique, la clé de session est dérivée de l'abscisse du point commun (par une fonction de hachage).</span>`;
   }
   on('#ec-go', 'click', ecdh); ecdh();
 
@@ -145,7 +145,7 @@
       o += `\n<span class="ko">Attention : M = ${S(M)} n'est pas un point de la courbe</span> (y² mod 11 = ${N.nmod(M[1] * M[1], 11)} alors que x³ + x + 6 mod 11 = ${rhs}).\nLes formules d'addition donneraient M + tQ = ${S(N.ecAdd(M, tQ, C11))}, mais ce résultat n'a pas de sens et le déchiffrement n'est pas garanti.\nEssayez un vrai point de la courbe, par exemple (10, 9) ou (3, 5).`;
     } else {
       const C2 = N.ecAdd(M, tQ, C11, true), back = N.ecAdd(C2.R, N.ecNeg(N.ecMul(k, C1, C11), C11), C11);
-      o += `<span class="k">C2 = M + tQ = ${S(M)} + ${S(tQ)}</span>\n  ${C2.ex.join('\n  ')}\n<span class="k">C2 = </span><span class="v">${S(C2.R)}</span>\n\n<span class="k">Message chiffré envoyé : </span><span class="v">(${S(C1)}, ${S(C2.R)})</span>\n<span class="k">Déchiffrement : C2 − k·C1 = ${S(C2.R)} − ${S(N.ecMul(k, C1, C11))} = </span>${S(back)} ${N.ecEq(back, M) ? '<span class="ok">✔ M retrouvé</span>' : ''}`;
+      o += `<span class="k">C2 = M + tQ = ${S(M)} + ${S(tQ)}</span>\n  ${C2.ex.join('\n  ')}\n<span class="k">C2 = </span><span class="v">${S(C2.R)}</span>\n\n<span class="k">Message chiffré envoyé : </span><span class="v">(${S(C1)}, ${S(C2.R)})</span>\n<span class="k">Déchiffrement : C2 − k·C1 = ${S(C2.R)} − ${S(N.ecMul(k, C1, C11))} = </span>${S(back)} ${N.ecEq(back, M) ? '<span class="ok">M retrouvé</span>' : ''}`;
     }
     $('#el-out').innerHTML = o;
   }
@@ -181,8 +181,8 @@
     const w = inv13(s), u1 = m13(z * w), u2 = m13(r * w);
     const X = N.ecAdd(u1 ? N.ecMul(u1, P11, C11) : N.O, u2 ? N.ecMul(u2, Q, C11) : N.O, C11);
     const v = X === N.O ? null : m13(X[0]);
-    $('#sg-vout').innerHTML = `<span class="k">h(m') = </span>${z}\n<span class="k">w = s⁻¹ mod 13 = </span>${w}\n<span class="k">u1 = h·w mod 13 = </span>${u1}   <span class="k">u2 = r·w mod 13 = </span>${u2}\n<span class="k">u1·P + u2·Q = </span>${S(X)} → v = ${v === null ? '—' : v}\n` +
-      (v === r ? `<span class="ok">✔ v = r = ${r} : signature valide</span>` : `<span class="ko">✘ v ≠ r : signature invalide (message modifié ou mauvaise clé)</span>`) +
+    $('#sg-vout').innerHTML = `<span class="k">h(m') = </span>${z}\n<span class="k">w = s⁻¹ mod 13 = </span>${w}\n<span class="k">u1 = h·w mod 13 = </span>${u1}   <span class="k">u2 = r·w mod 13 = </span>${u2}\n<span class="k">u1·P + u2·Q = </span>${S(X)} → v = ${v === null ? '-' : v}\n` +
+      (v === r ? `<span class="ok">v = r = ${r} : signature valide</span>` : `<span class="ko">v ≠ r : signature invalide (message modifié ou mauvaise clé)</span>`) +
       `\n<span class="k">Remarque : avec n = 13, une empreinte n'a que 13 valeurs possibles ; un message modifié a donc 1 chance sur 13 de passer. Sur P-256, n ≈ 2²⁵⁶.</span>`;
   }
   on('#sg-go', 'click', ecdsa); on('#sg-ver', 'click', verify); ecdsa();

@@ -6,7 +6,7 @@
 <title>Cryptographie à clé publique et RSA | CryptoLab</title>
 <meta name="description" content="Clé publique, RSA pas à pas : génération de clés, algorithme d'Euclide étendu, exponentiation modulaire, chiffrement, signature et attaque par factorisation.">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/css/style.css?v=1">
+<link rel="stylesheet" href="assets/css/style.css?v=2">
 </head>
 <body>
 <div class="layout">
@@ -27,9 +27,9 @@
     <p>Le lien entre les deux est tel qu'il est <strong>calculatoirement impossible</strong> de retrouver la clé privée à partir de la clé publique.</p>
   </div>
   <div class="grid c2">
-    <div class="card"><h4>🔒 Pour la confidentialité</h4><p class="small">L'expéditeur chiffre avec la <strong>clé publique du destinataire</strong>. Seul le destinataire, avec sa clé privée, peut déchiffrer.</p><pre>C = Chiffrer(M, Kpub<sub>Bob</sub>)
+    <div class="card"><h4>Pour la confidentialité</h4><p class="small">L'expéditeur chiffre avec la <strong>clé publique du destinataire</strong>. Seul le destinataire, avec sa clé privée, peut déchiffrer.</p><pre>C = Chiffrer(M, Kpub<sub>Bob</sub>)
 M = Déchiffrer(C, Kpriv<sub>Bob</sub>)</pre></div>
-    <div class="card"><h4>✍️ Pour l'authentification</h4><p class="small">L'expéditeur « chiffre » avec <strong>sa propre clé privée</strong>. Tout le monde peut vérifier avec sa clé publique : seul lui a pu produire ce résultat. C'est le principe de la <strong>signature</strong>.</p><pre>S = Signer(M, Kpriv<sub>Alice</sub>)
+    <div class="card"><h4>Pour l'authentification</h4><p class="small">L'expéditeur « chiffre » avec <strong>sa propre clé privée</strong>. Tout le monde peut vérifier avec sa clé publique : seul lui a pu produire ce résultat. C'est le principe de la <strong>signature</strong>.</p><pre>S = Signer(M, Kpriv<sub>Alice</sub>)
 Vérifier(S, Kpub<sub>Alice</sub>) → M ?</pre></div>
   </div>
 
@@ -63,7 +63,7 @@ Déchiffrer : M = C<sup>d</sup> mod n     (clé privée du destinataire)</pre>
   <div id="ex-steps"></div>
 
   <div class="lab" id="lab-rsa">
-    <div class="lab-title">Laboratoire — générateur RSA</div>
+    <div class="lab-title">Laboratoire : générateur RSA</div>
     <p class="lab-desc">Saisissez vos propres nombres premiers ou tirez-les au hasard. Toutes les étapes sont recalculées.</p>
     <div class="row">
       <div class="field narrow"><label for="r-p">p</label><input type="text" id="r-p" value="61"></div>
@@ -87,7 +87,7 @@ Déchiffrer : M = C<sup>d</sup> mod n     (clé privée du destinataire)</pre>
     <p>Chaque ligne vérifie <code>r = s × φ + t × e</code>. On calcule <code>q = ⌊r<sub>i−1</sub> / r<sub>i</sub>⌋</code>, puis <code>r<sub>i+1</sub> = r<sub>i−1</sub> − q × r<sub>i</sub></code> (et de même pour s et t).</p>
   </div>
   <div class="lab" id="lab-euclide">
-    <div class="lab-title">Laboratoire — inverse modulaire</div>
+    <div class="lab-title">Laboratoire : inverse modulaire</div>
     <div class="row">
       <div class="field narrow"><label for="eu-b">b (ex. e)</label><input type="text" id="eu-b" value="5"></div>
       <div class="field narrow"><label for="eu-n">n (ex. φ)</label><input type="text" id="eu-n" value="72"></div>
@@ -99,7 +99,7 @@ Déchiffrer : M = C<sup>d</sup> mod n     (clé privée du destinataire)</pre>
   <h2 id="expo">L'exponentiation modulaire rapide</h2>
   <p class="prose">Calculer 75<sup>29</sup> puis réduire modulo 91 donnerait un nombre de 55 chiffres ; avec une clé de 2048 bits, ce serait impossible. On utilise la méthode <strong>carré-multiplication</strong> : on parcourt les bits de l'exposant de gauche à droite ; pour chaque bit, on élève au carré, et si le bit vaut 1, on multiplie par la base. On réduit modulo n à chaque étape : les nombres restent petits.</p>
   <div class="lab" id="lab-expo">
-    <div class="lab-title">Laboratoire — carré-multiplication</div>
+    <div class="lab-title">Laboratoire : carré-multiplication</div>
     <div class="row">
       <div class="field narrow"><label for="ex-b">Base</label><input type="text" id="ex-b" value="75"></div>
       <div class="field narrow"><label for="ex-e">Exposant</label><input type="text" id="ex-e" value="29"></div>
@@ -115,7 +115,7 @@ Déchiffrer : M = C<sup>d</sup> mod n     (clé privée du destinataire)</pre>
     <p><strong>Exercice du cours :</strong> la clé publique du responsable est (e, n) = (7, 55). Vous interceptez la note chiffrée C = 25. Retrouvez la note.</p>
   </div>
   <div class="lab" id="lab-attack">
-    <div class="lab-title">Laboratoire — factoriser et déchiffrer</div>
+    <div class="lab-title">Laboratoire : factoriser et déchiffrer</div>
     <div class="row">
       <div class="field narrow"><label for="at-e">e</label><input type="text" id="at-e" value="7"></div>
       <div class="field"><label for="at-n">n</label><input type="text" id="at-n" value="55"></div>
@@ -138,8 +138,8 @@ Déchiffrer : M = C<sup>d</sup> mod n     (clé privée du destinataire)</pre>
   <div id="quiz-box"></div>
 </main>
 </div>
-<script src="assets/js/app.js?v=1"></script>
-<script src="assets/js/lib/nummath.js?v=1"></script>
-<script src="assets/js/pages/asymetrique.js?v=1"></script>
+<script src="assets/js/app.js?v=2"></script>
+<script src="assets/js/lib/nummath.js?v=2"></script>
+<script src="assets/js/pages/asymetrique.js?v=2"></script>
 </body>
 </html>

@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Fonctions de hachage — Merkle-Damgård, MD5, SHA-2, éponge, SHA-3 | CryptoLab</title>
+<title>Fonctions de hachage : Merkle-Damgård, MD5, SHA-2, éponge, SHA-3 | CryptoLab</title>
 <meta name="description" content="Propriétés des fonctions de hachage, construction de Merkle-Damgård, MD5, SHA-256, construction en éponge, Keccak et SHA-3, avec calculateur, effet avalanche et recherche de collisions.">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/css/style.css?v=1">
+<link rel="stylesheet" href="assets/css/style.css?v=2">
 </head>
 <body>
 <div class="layout">
@@ -30,7 +30,7 @@
   <div class="callout key"><strong>Les collisions existent forcément</strong>L'espace des messages est infini, celui des empreintes est fini (2<sup>256</sup> pour SHA-256). Deux messages différents peuvent donc avoir la même empreinte. Une bonne fonction rend simplement ces collisions <strong>impossibles à trouver en pratique</strong>.</div>
 
   <div class="lab" id="lab-hash">
-    <div class="lab-title">Laboratoire — calculateur d'empreintes</div>
+    <div class="lab-title">Laboratoire : calculateur d'empreintes</div>
     <p class="lab-desc">Tapez un texte : toutes les empreintes sont recalculées en direct, avec des implémentations écrites pour ce site et vérifiées contre les valeurs de référence.</p>
     <div class="field"><label for="h-in">Message</label><textarea id="h-in">Virez 14000 dh sur le compte No 221-50843</textarea></div>
     <div class="out" id="h-out"></div>
@@ -45,7 +45,7 @@
   <div class="callout example"><strong>Le paradoxe des anniversaires</strong>Dans une classe de 23 élèves, il y a plus d'une chance sur deux que deux élèves soient nés le même jour. De même, il suffit d'environ 2<sup>n/2</sup> empreintes pour trouver une collision : 2<sup>64</sup> pour MD5 (128 bits), d'où sa faiblesse, 2<sup>128</sup> pour SHA-256.</div>
 
   <div class="lab" id="lab-coll">
-    <div class="lab-title">Laboratoire — trouver une collision sur une empreinte tronquée</div>
+    <div class="lab-title">Laboratoire : trouver une collision sur une empreinte tronquée</div>
     <p class="lab-desc">On ne garde que les <em>k</em> premiers bits de SHA-256 et on essaie des messages jusqu'à trouver deux empreintes identiques. Observez que le nombre d'essais suit environ 2<sup>k/2</sup>.</p>
     <div class="row">
       <div class="field narrow"><label for="c-bits">Bits gardés</label><select id="c-bits"><option>8</option><option>16</option><option selected>24</option><option>32</option><option>36</option></select></div>
@@ -57,7 +57,7 @@
   <h2 id="avalanche">L'effet avalanche</h2>
   <p class="prose">Modifier <strong>un seul caractère</strong> (voire un seul bit) du message doit changer environ <strong>la moitié</strong> des bits de l'empreinte, de façon imprévisible. Sinon, un attaquant pourrait deviner comment ajuster un message pour obtenir l'empreinte voulue.</p>
   <div class="lab" id="lab-aval">
-    <div class="lab-title">Laboratoire — effet avalanche</div>
+    <div class="lab-title">Laboratoire : effet avalanche</div>
     <div class="row">
       <div class="field wide"><label for="a-1">Message 1</label><input type="text" id="a-1" value="Virez 14000 dh sur le compte No 221-50843"></div>
       <div class="field wide"><label for="a-2">Message 2</label><input type="text" id="a-2" value="Virez 24000 dh sur le compte No 221-50843"></div>
@@ -97,7 +97,7 @@
   <div class="callout warn"><strong>Pourquoi ajouter la longueur ?</strong>Si l'on complétait simplement avec des zéros, « ABC », « ABC0 » et « ABC00 » deviendraient tous « ABC000 » après remplissage et auraient la même empreinte. Le bit <code>1</code> marque la fin du vrai message, et la longueur finale rend le remplissage sans ambiguïté. Théorème (admis) : si f résiste aux collisions, H aussi.</div>
 
   <div class="lab" id="lab-md">
-    <div class="lab-title">Laboratoire — Merkle-Damgård à la main (exemple du cours)</div>
+    <div class="lab-title">Laboratoire : Merkle-Damgård à la main (exemple du cours)</div>
     <p class="lab-desc">Blocs de 16 bits, IV = 0, longueur codée sur 8 bits, et une fonction de compression jouet : f(H, B) = (H + valeur des 8 derniers bits de B) mod 256. Avec « ABC », on doit obtenir 218.</p>
     <div class="row">
       <div class="field"><label for="md-in">Message</label><input type="text" id="md-in" value="ABC" maxlength="12"></div>
@@ -124,7 +124,7 @@ I(X,Y,Z) = Y ⊕ (X ∨ ¬Z)</pre></li>
   </div>
   <div class="callout danger"><strong>MD5 est cassé</strong>Des collisions MD5 se calculent en quelques secondes sur un ordinateur portable depuis 2004-2005 ; elles ont servi à forger un faux certificat d'autorité (2008) et dans le logiciel espion Flame (2012). SHA-1 est également cassé (collision « SHAttered », 2017). Utilisez SHA-256, SHA-512 ou SHA-3.</div>
   <div class="lab" id="lab-md5">
-    <div class="lab-title">Laboratoire — MD5 dans le détail</div>
+    <div class="lab-title">Laboratoire : MD5 dans le détail</div>
     <div class="row">
       <div class="field wide"><label for="m5-in">Message</label><input type="text" id="m5-in" value="abc"></div>
       <button id="m5-go">Calculer</button>
@@ -156,7 +156,7 @@ I(X,Y,Z) = Y ⊕ (X ∨ ¬Z)</pre></li>
     </ol>
   </div>
   <div class="lab" id="lab-sponge">
-    <div class="lab-title">Laboratoire — éponge jouet (exemple du cours)</div>
+    <div class="lab-title">Laboratoire : éponge jouet (exemple du cours)</div>
     <p class="lab-desc">État de b = 4 bits, taux r = 2, permutation f = inversion des 4 bits. Avec le message 1011, on obtient 01 (2 bits) ou 0110 (4 bits).</p>
     <div class="row">
       <div class="field"><label for="sp-in">Message (bits)</label><input type="text" id="sp-in" value="1011"></div>
@@ -180,7 +180,7 @@ I(X,Y,Z) = Y ⊕ (X ∨ ¬Z)</pre></li>
   </table></div>
   <div class="callout key"><strong>Keccak-256 ≠ SHA3-256</strong>Les deux utilisent la même permutation et les mêmes paramètres, mais SHA-3 ajoute un octet de séparation de domaine différent au remplissage (<code>0x06</code> au lieu de <code>0x01</code>). Résultat : des empreintes différentes. Ethereum utilise Keccak-256 « d'origine ».</div>
   <div class="lab" id="lab-keccak">
-    <div class="lab-title">Laboratoire — l'état de Keccak pendant le premier tour</div>
+    <div class="lab-title">Laboratoire : l'état de Keccak pendant le premier tour</div>
     <p class="lab-desc">Après l'absorption du premier bloc, voici les 25 lanes (en hexadécimal) après chaque étape du tour 0. Les lanes modifiées par l'étape sont surlignées.</p>
     <div class="row">
       <div class="field wide"><label for="k-in">Message</label><input type="text" id="k-in" value="abc"></div>
@@ -194,8 +194,8 @@ I(X,Y,Z) = Y ⊕ (X ∨ ¬Z)</pre></li>
   <div id="quiz-box"></div>
 </main>
 </div>
-<script src="assets/js/app.js?v=1"></script>
-<script src="assets/js/lib/hash.js?v=1"></script>
-<script src="assets/js/pages/hachage.js?v=1"></script>
+<script src="assets/js/app.js?v=2"></script>
+<script src="assets/js/lib/hash.js?v=2"></script>
+<script src="assets/js/pages/hachage.js?v=2"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-# CryptoLab — cours interactif de cryptographie
+# CryptoLab : cours interactif de cryptographie
 
 **Site : https://oscaralidjinou.github.io/CryptoLab/**
 
@@ -32,4 +32,4 @@ python -m http.server 8000
 
 ## Auteur
 
-Oscar ALIDJINOU — étudiant en cybersécurité.
+Oscar ALIDJINOU, étudiant en cybersécurité.

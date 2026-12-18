@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Protocoles d'authentification — défi-réponse, réflexion, Needham-Schroeder, Kerberos | CryptoLab</title>
+<title>Protocoles d'authentification : défi-réponse, réflexion, Needham-Schroeder, Kerberos | CryptoLab</title>
 <meta name="description" content="NTP, authentification par défi-réponse et estampille, authentification mutuelle et attaque par réflexion, clés de session, KDC, Needham-Schroeder, Kerberos et preuve de travail, avec simulations animées.">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/css/style.css?v=1">
+<link rel="stylesheet" href="assets/css/style.css?v=2">
 </head>
 <body>
 <div class="layout">
@@ -53,7 +53,7 @@ driftfile /var/db/ntp.drift            # vérifier : chronyc sources -v</pre>
   <div id="seq-cr"></div>
   <div class="callout warn"><strong>Vulnérabilités</strong><ul class="small"><li>La clé est stockée dans la base du serveur (et de tous les serveurs où Alice utilise la même clé) : un vol de base compromet tout.</li><li>L'espion voit le couple (R, f(K, R)) en clair : si K dérive d'un mot de passe faible, il peut tester un <strong>dictionnaire</strong> hors ligne.</li></ul></div>
   <div class="lab" id="lab-dict">
-    <div class="lab-title">Laboratoire — attaque par dictionnaire sur un défi-réponse</div>
+    <div class="lab-title">Laboratoire : attaque par dictionnaire sur un défi-réponse</div>
     <p class="lab-desc">K = SHA-256(mot de passe), f = HMAC-SHA256. L'attaquant a capturé un seul échange et teste une liste de mots de passe courants.</p>
     <div class="row">
       <div class="field"><label for="dc-pw">Mot de passe d'Alice</label><input type="text" id="dc-pw" value="soleil2024"></div>
@@ -71,7 +71,7 @@ driftfile /var/db/ntp.drift            # vérifier : chronyc sources -v</pre>
     </ul>
   </div>
   <div class="lab" id="lab-ts">
-    <div class="lab-title">Laboratoire — fenêtre d'acceptation d'une estampille</div>
+    <div class="lab-title">Laboratoire : fenêtre d'acceptation d'une estampille</div>
     <p class="lab-desc">Bob accepte une estampille si elle diffère de son horloge de moins de 5 minutes (valeur par défaut de Kerberos) et s'il ne l'a pas déjà vue.</p>
     <div class="row">
       <div class="field"><label for="ts-skew">Décalage de l'horloge d'Alice : <span id="ts-skew-v"></span></label><input type="range" id="ts-skew" min="-600" max="600" step="10" value="40"></div>
@@ -142,7 +142,7 @@ driftfile /var/db/ntp.drift            # vérifier : chronyc sources -v</pre>
     <p>Bitcoin combine deux briques de ce cours. Chaque transaction est <strong>signée en ECDSA</strong> sur la courbe secp256k1 : posséder des bitcoins, c'est posséder une clé privée. Les blocs sont chaînés par <strong>SHA-256</strong> : chaque bloc contient l'empreinte du précédent. Pour ajouter un bloc, un mineur doit trouver un nombre (<em>nonce</em>) tel que l'empreinte du bloc commence par un certain nombre de zéros : c'est la <strong>preuve de travail</strong>. Modifier un ancien bloc obligerait à refaire le travail de tous les blocs suivants.</p>
   </div>
   <div class="lab" id="lab-chain">
-    <div class="lab-title">Laboratoire — une mini-blockchain</div>
+    <div class="lab-title">Laboratoire : une mini-blockchain</div>
     <p class="lab-desc">Difficulté : l'empreinte SHA-256 doit commencer par le nombre de zéros hexadécimaux choisi. Minez les blocs, puis modifiez les données du bloc 1.</p>
     <div class="row"><div class="field narrow"><label for="bc-diff">Zéros requis</label><select id="bc-diff"><option>2</option><option selected>3</option><option>4</option><option>5</option></select></div><button class="ghost" id="bc-all">Miner toute la chaîne</button></div>
     <div id="bc-blocks" class="grid c3"></div>
@@ -152,8 +152,8 @@ driftfile /var/db/ntp.drift            # vérifier : chronyc sources -v</pre>
   <div id="quiz-box"></div>
 </main>
 </div>
-<script src="assets/js/app.js?v=1"></script>
-<script src="assets/js/lib/hash.js?v=1"></script>
-<script src="assets/js/pages/authentification.js?v=1"></script>
+<script src="assets/js/app.js?v=2"></script>
+<script src="assets/js/lib/hash.js?v=2"></script>
+<script src="assets/js/pages/authentification.js?v=2"></script>
 </body>
 </html>

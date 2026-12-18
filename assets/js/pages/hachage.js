@@ -1,4 +1,4 @@
-/* Module 03 — fonctions de hachage */
+/* Module 03 : fonctions de hachage */
 (function () {
   'use strict';
   const { $, esc, on, utf8, toHex } = CL;
@@ -23,7 +23,7 @@
     for (let i = 0; i < tot; i++) grid += `<span title="bit ${i}" style="height:9px;background:${b1[i] !== b2[i] ? 'var(--bad)' : 'var(--line)'}"></span>`;
     grid += '</div>';
     const msgDiff = Array.from(b).filter((c, i) => c !== a[i]).length + Math.abs(a.length - b.length);
-    $('#a-out').innerHTML = `<div class="out"><span class="k">H(M1) </span>${h1}\n<span class="k">H(M2) </span>${CL.diffHex(h1, h2)}\n\n<span class="k">Différence entre les messages : </span>${msgDiff} caractère(s)\n<span class="k">Bits différents dans l'empreinte : </span><span class="v">${d} / ${tot} (${(100 * d / tot).toFixed(1)} %)</span>  — idéal : ~50 %</div>${grid}<p class="small muted">Chaque case est un bit de l'empreinte ; en rouge, les bits qui ont changé.</p>`;
+    $('#a-out').innerHTML = `<div class="out"><span class="k">H(M1) </span>${h1}\n<span class="k">H(M2) </span>${CL.diffHex(h1, h2)}\n\n<span class="k">Différence entre les messages : </span>${msgDiff} caractère(s)\n<span class="k">Bits différents dans l'empreinte : </span><span class="v">${d} / ${tot} (${(100 * d / tot).toFixed(1)} %)</span> (idéal : environ 50 %)</div>${grid}<p class="small muted">Chaque case est un bit de l'empreinte ; en rouge, les bits qui ont changé.</p>`;
   }
   ['#a-1', '#a-2'].forEach(s => on(s, 'input', aval)); on('#a-alg', 'change', aval); aval();
 
@@ -132,7 +132,7 @@
     const descr = { 'θ': 'mélange des colonnes : presque toutes les lanes changent', 'ρ + π': 'rotations dans chaque lane puis déplacement des lanes', 'χ': 'non-linéarité ligne par ligne', 'ι': 'seule la lane A[0, 0] (en haut à gauche) change' };
     $('#k-out').innerHTML = html + '<div id="k-steps"></div>';
     CL.stepper($('#k-steps'), steps.map((s, i) => ({
-      title: `Tour 0 — après ${s.name}`,
+      title: `Tour 0 : après ${s.name}`,
       html: () => `<p class="small">${descr[s.name]}. Les colonnes sont x = 0..4, les lignes y = 0..4.</p><div style="overflow-x:auto">${grid(s.A, i ? steps[i - 1].A : null, 'État (25 lanes de 64 bits)')}</div>` + (i === steps.length - 1 ? `<div class="out"><span class="k">Après les 24 tours, les 256 premiers bits du taux donnent : </span><span class="v">${r.hex}</span></div>` : '')
     })));
   }

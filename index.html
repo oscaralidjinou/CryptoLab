@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CryptoLab — Comprendre la cryptographie en la manipulant</title>
+<title>CryptoLab : Comprendre la cryptographie en la manipulant</title>
 <meta name="description" content="Cours interactif de cryptographie : DES, AES, RSA, fonctions de hachage, courbes elliptiques, certificats, TLS et Kerberos, avec des outils pour tester chaque algorithme pas à pas.">
-<meta property="og:title" content="CryptoLab — Cours interactif de cryptographie">
+<meta property="og:title" content="CryptoLab : Cours interactif de cryptographie">
 <meta property="og:description" content="Explications claires, démarches pas à pas et laboratoires pour voir chaque algorithme fonctionner.">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/css/style.css?v=1">
+<link rel="stylesheet" href="assets/css/style.css?v=2">
 </head>
 <body>
 <div class="home-wide">
@@ -16,7 +16,7 @@
   <section class="hero">
     <div class="page-head"><span class="kicker">Cours interactif de cryptographie</span></div>
     <h1>Comprendre la crypto <span>en la manipulant</span>.</h1>
-    <p class="lead">CryptoLab reprend un programme complet de cryptographie — chiffrement symétrique, RSA, hachage, courbes elliptiques, certificats, TLS et protocoles d'authentification. Chaque notion est expliquée simplement, déroulée pas à pas, puis testée dans un laboratoire où vous voyez les vrais calculs.</p>
+    <p class="lead">CryptoLab reprend un programme complet de cryptographie : chiffrement symétrique, RSA, hachage, courbes elliptiques, certificats, TLS et protocoles d'authentification. Chaque notion est expliquée simplement, déroulée pas à pas, puis testée dans un laboratoire où vous voyez les vrais calculs.</p>
     <div class="cta">
       <a class="primary" href="symetrique.html">Commencer le parcours →</a>
       <a class="secondary" href="#modules">Voir les modules</a>
@@ -26,11 +26,11 @@
   <h2 id="criteres">Les 5 objectifs de la sécurité</h2>
   <p class="prose">Toute la cryptographie répond à une ou plusieurs de ces questions. Gardez ce tableau en tête : à chaque algorithme, demandez-vous <em>quel critère il garantit</em>.</p>
   <div class="grid c3">
-    <div class="card"><h4>🔒 Confidentialité</h4><p class="small muted">Seul le destinataire peut lire le message.</p><span class="tag">AES</span><span class="tag">DES</span><span class="tag">RSA</span></div>
-    <div class="card"><h4>🧩 Intégrité</h4><p class="small muted">Le message n'a pas été modifié en route.</p><span class="tag">SHA-256</span><span class="tag">HMAC</span></div>
-    <div class="card"><h4>🪪 Authentification</h4><p class="small muted">On sait avec qui l'on parle.</p><span class="tag">Défi-réponse</span><span class="tag">Kerberos</span><span class="tag">Certificats</span></div>
-    <div class="card"><h4>✍️ Non-répudiation</h4><p class="small muted">L'auteur ne peut pas nier avoir envoyé le message.</p><span class="tag">Signature RSA</span><span class="tag">ECDSA</span></div>
-    <div class="card"><h4>⚡ Disponibilité</h4><p class="small muted">Le service reste accessible. La crypto y contribue peu : c'est surtout l'affaire de l'architecture.</p><span class="tag">Redondance</span></div>
+    <div class="card"><h4>Confidentialité</h4><p class="small muted">Seul le destinataire peut lire le message.</p><span class="tag">AES</span><span class="tag">DES</span><span class="tag">RSA</span></div>
+    <div class="card"><h4>Intégrité</h4><p class="small muted">Le message n'a pas été modifié en route.</p><span class="tag">SHA-256</span><span class="tag">HMAC</span></div>
+    <div class="card"><h4>Authentification</h4><p class="small muted">On sait avec qui l'on parle.</p><span class="tag">Défi-réponse</span><span class="tag">Kerberos</span><span class="tag">Certificats</span></div>
+    <div class="card"><h4>Non-répudiation</h4><p class="small muted">L'auteur ne peut pas nier avoir envoyé le message.</p><span class="tag">Signature RSA</span><span class="tag">ECDSA</span></div>
+    <div class="card"><h4>Disponibilité</h4><p class="small muted">Le service reste accessible. La crypto y contribue peu : c'est surtout l'affaire de l'architecture.</p><span class="tag">Redondance</span></div>
   </div>
 
   <h2 id="familles">Deux grandes familles de chiffrement</h2>
@@ -58,11 +58,11 @@
   <div class="grid c3">
     <div class="card"><h4>1. Lire</h4><p class="small muted">Chaque section commence par l'idée essentielle, en langage clair, avec des encadrés « À retenir ».</p></div>
     <div class="card"><h4>2. Suivre pas à pas</h4><p class="small muted">Les algorithmes se déroulent étape par étape : vous voyez chaque permutation, chaque tour, chaque calcul.</p></div>
-    <div class="card"><h4>3. Expérimenter</h4><p class="small muted">Les encadrés <strong>⚗ Laboratoire</strong> exécutent les vrais algorithmes sur vos propres données, directement dans le navigateur.</p></div>
+    <div class="card"><h4>3. Expérimenter</h4><p class="small muted">Les encadrés <strong>Laboratoire</strong> exécutent les vrais algorithmes sur vos propres données, directement dans le navigateur.</p></div>
   </div>
   <div class="callout warn"><strong>Pour apprendre, pas pour protéger</strong>Les implémentations de ce site sont écrites pour être lisibles et sont vérifiées avec les vecteurs de test officiels. Elles ne sont pas conçues pour protéger de vraies données : en production, utilisez une bibliothèque reconnue (OpenSSL, libsodium, Web Crypto API…).</div>
   </main>
 </div>
-<script src="assets/js/app.js?v=1"></script>
+<script src="assets/js/app.js?v=2"></script>
 </body>
 </html>
