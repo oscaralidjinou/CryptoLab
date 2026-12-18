@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CryptoLab — Comprendre la cryptographie en la manipulant</title>
+<meta name="description" content="Cours interactif de cryptographie : DES, AES, RSA, fonctions de hachage, courbes elliptiques, certificats, TLS et Kerberos, avec des outils pour tester chaque algorithme pas à pas.">
+<meta property="og:title" content="CryptoLab — Cours interactif de cryptographie">
+<meta property="og:description" content="Explications claires, démarches pas à pas et laboratoires pour voir chaque algorithme fonctionner.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/style.css?v=1">
+</head>
+<body>
+<div class="home-wide">
+  <main>
+  <section class="hero">
+    <div class="page-head"><span class="kicker">Cours interactif de cryptographie</span></div>
+    <h1>Comprendre la crypto <span>en la manipulant</span>.</h1>
+    <p class="lead">CryptoLab reprend un programme complet de cryptographie — chiffrement symétrique, RSA, hachage, courbes elliptiques, certificats, TLS et protocoles d'authentification. Chaque notion est expliquée simplement, déroulée pas à pas, puis testée dans un laboratoire où vous voyez les vrais calculs.</p>
+    <div class="cta">
+      <a class="primary" href="symetrique.html">Commencer le parcours →</a>
+      <a class="secondary" href="#modules">Voir les modules</a>
+    </div>
+  </section>
+
+  <h2 id="criteres">Les 5 objectifs de la sécurité</h2>
+  <p class="prose">Toute la cryptographie répond à une ou plusieurs de ces questions. Gardez ce tableau en tête : à chaque algorithme, demandez-vous <em>quel critère il garantit</em>.</p>
+  <div class="grid c3">
+    <div class="card"><h4>🔒 Confidentialité</h4><p class="small muted">Seul le destinataire peut lire le message.</p><span class="tag">AES</span><span class="tag">DES</span><span class="tag">RSA</span></div>
+    <div class="card"><h4>🧩 Intégrité</h4><p class="small muted">Le message n'a pas été modifié en route.</p><span class="tag">SHA-256</span><span class="tag">HMAC</span></div>
+    <div class="card"><h4>🪪 Authentification</h4><p class="small muted">On sait avec qui l'on parle.</p><span class="tag">Défi-réponse</span><span class="tag">Kerberos</span><span class="tag">Certificats</span></div>
+    <div class="card"><h4>✍️ Non-répudiation</h4><p class="small muted">L'auteur ne peut pas nier avoir envoyé le message.</p><span class="tag">Signature RSA</span><span class="tag">ECDSA</span></div>
+    <div class="card"><h4>⚡ Disponibilité</h4><p class="small muted">Le service reste accessible. La crypto y contribue peu : c'est surtout l'affaire de l'architecture.</p><span class="tag">Redondance</span></div>
+  </div>
+
+  <h2 id="familles">Deux grandes familles de chiffrement</h2>
+  <div class="table-wrap"><table>
+    <tr><th></th><th>Symétrique (clé secrète)</th><th>Asymétrique (clé publique)</th></tr>
+    <tr><td>Clés</td><td>Une seule clé, partagée par les deux parties</td><td>Une paire : clé publique (diffusée) + clé privée (gardée secrète)</td></tr>
+    <tr><td>Exemples</td><td>DES, 3DES, IDEA, RC4 (flot), AES</td><td>RSA, DSA, courbes elliptiques (ECDH, ECDSA)</td></tr>
+    <tr><td>Vitesse</td><td>Très rapide (opérations simples : XOR, permutations, tables)</td><td>Lent (grands nombres, exponentiations)</td></tr>
+    <tr><td>Problème</td><td>Comment transmettre la clé de façon sûre ?</td><td>Comment être sûr qu'une clé publique appartient bien à son propriétaire ?</td></tr>
+    <tr><td>Solution</td><td>Échange de clé Diffie-Hellman ou chiffrement de la clé par RSA</td><td>Certificats signés par une autorité de certification (PKI)</td></tr>
+  </table></div>
+  <div class="callout key"><strong>L'idée qui relie tout</strong>En pratique (HTTPS, SSH…), on combine les deux : l'asymétrique sert à <em>se mettre d'accord sur une clé</em> et à <em>signer</em>, le symétrique chiffre ensuite les données, et le hachage contrôle l'intégrité. C'est exactement ce que fait TLS (module 05).</div>
+
+  <h2 id="modules">Le parcours</h2>
+  <div class="grid c2">
+    <a class="card module-card" href="symetrique.html"><span class="num">MODULE 01</span><h3>Chiffrement symétrique</h3><p>Bloc et flot, schéma de Feistel, DES tour par tour, modes ECB / CBC / CFB / CTR, double DES et attaque par le milieu, 3DES, AES.</p><span class="tag">DES pas à pas</span><span class="tag">AES pas à pas</span><span class="tag">Modes</span></a>
+    <a class="card module-card" href="asymetrique.html"><span class="num">MODULE 02</span><h3>Clé publique et RSA</h3><p>Principe de la clé publique, génération de clés RSA, Euclide étendu, exponentiation modulaire, chiffrement, et attaque par factorisation.</p><span class="tag">Générateur RSA</span><span class="tag">Euclide</span><span class="tag">Attaque</span></a>
+    <a class="card module-card" href="hachage.html"><span class="num">MODULE 03</span><h3>Fonctions de hachage</h3><p>Propriétés de sécurité, construction de Merkle-Damgård, MD5, SHA-2, construction en éponge, Keccak et SHA-3, effet avalanche, collisions.</p><span class="tag">Calculateur</span><span class="tag">Avalanche</span><span class="tag">Éponge</span></a>
+    <a class="card module-card" href="courbes.html"><span class="num">MODULE 04</span><h3>Courbes elliptiques</h3><p>Courbes sur Z<sub>p</sub>, addition de points, logarithme discret, Diffie-Hellman, ECDH/ECDHE, chiffrement EC et signature ECDSA.</p><span class="tag">Calculatrice EC</span><span class="tag">ECDH</span><span class="tag">ECDSA</span></a>
+    <a class="card module-card" href="applications.html"><span class="num">MODULE 05</span><h3>Signatures, certificats et TLS</h3><p>Signature numérique, signature + chiffrement, certificats X.509, chaîne de confiance, ASN.1/DER, handshake TLS 1.2 et 1.3, HTTPS avec OpenSSL et Tomcat.</p><span class="tag">Signer/vérifier</span><span class="tag">Encodeur DER</span><span class="tag">Handshake</span></a>
+    <a class="card module-card" href="authentification.html"><span class="num">MODULE 06</span><h3>Protocoles d'authentification</h3><p>NTP, défi-réponse, estampilles, authentification mutuelle et attaque par réflexion, clés de session, KDC, Needham-Schroeder, Kerberos, preuve de travail.</p><span class="tag">Réflexion</span><span class="tag">Kerberos</span><span class="tag">Minage</span></a>
+  </div>
+
+  <h2 id="methode">Comment utiliser CryptoLab</h2>
+  <div class="grid c3">
+    <div class="card"><h4>1. Lire</h4><p class="small muted">Chaque section commence par l'idée essentielle, en langage clair, avec des encadrés « À retenir ».</p></div>
+    <div class="card"><h4>2. Suivre pas à pas</h4><p class="small muted">Les algorithmes se déroulent étape par étape : vous voyez chaque permutation, chaque tour, chaque calcul.</p></div>
+    <div class="card"><h4>3. Expérimenter</h4><p class="small muted">Les encadrés <strong>⚗ Laboratoire</strong> exécutent les vrais algorithmes sur vos propres données, directement dans le navigateur.</p></div>
+  </div>
+  <div class="callout warn"><strong>Pour apprendre, pas pour protéger</strong>Les implémentations de ce site sont écrites pour être lisibles et sont vérifiées avec les vecteurs de test officiels. Elles ne sont pas conçues pour protéger de vraies données : en production, utilisez une bibliothèque reconnue (OpenSSL, libsodium, Web Crypto API…).</div>
+  </main>
+</div>
+<script src="assets/js/app.js?v=1"></script>
+</body>
+</html>

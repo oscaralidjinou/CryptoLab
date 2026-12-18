@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Courbes elliptiques — addition de points, ECDH, ECDSA | CryptoLab</title>
+<meta name="description" content="Courbes elliptiques sur les réels et sur Z_p, addition de points, logarithme discret, Diffie-Hellman, ECDH, ECDHE, chiffrement EC et signature ECDSA, avec calculatrice interactive.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/style.css?v=1">
+</head>
+<body>
+<div class="layout">
+<aside class="toc"></aside>
+<main>
+  <div class="page-head"><span class="kicker">Module 04</span>
+    <h1>Courbes elliptiques</h1>
+    <p class="lead">Les courbes elliptiques offrent la même sécurité que RSA avec des clés beaucoup plus courtes : une clé de 256 bits sur courbe équivaut à une clé RSA de 3072 bits. Elles sécurisent aujourd'hui la majorité des connexions HTTPS (ECDHE + ECDSA).</p>
+  </div>
+
+  <h2 id="equation">L'équation d'une courbe</h2>
+  <div class="prose">
+    <p>Une courbe elliptique est l'ensemble des points (x, y) qui vérifient :</p>
+  </div>
+  <pre>y² = x³ + ax + b        avec 4a³ + 27b² ≠ 0  (la courbe n'a ni pointe ni nœud)</pre>
+  <div class="prose">
+    <p>On y ajoute un point spécial, le <strong>point à l'infini O</strong>, qui joue le rôle de zéro.</p>
+    <ul>
+      <li><strong>Sur les réels</strong>, la courbe est une jolie ligne continue : idéale pour comprendre géométriquement l'addition.</li>
+      <li><strong>En cryptographie</strong>, on travaille sur <strong>Z<sub>p</sub></strong> (entiers modulo un nombre premier p &gt; 3) : <code>y² mod p = (x³ + ax + b) mod p</code>, avec x et y entiers entre 0 et p − 1. La courbe devient un nuage fini de points. En pratique, p fait de 256 à 521 bits.</li>
+    </ul>
+  </div>
+
+  <h2 id="addition">Additionner deux points</h2>
+  <div class="prose">
+    <p>Pour additionner P et Q : on trace la droite (PQ), elle recoupe la courbe en un troisième point ; son <strong>symétrique par rapport à l'axe des x</strong> est P + Q. Si P = Q, on prend la tangente en P. Si P et Q sont sur une même verticale, la droite « recoupe la courbe à l'infini » : P + Q = O.</p>
+  </div>
+  <div class="lab" id="lab-real">
+    <div class="lab-title">Laboratoire — addition géométrique sur les réels</div>
+    <p class="lab-desc">Courbe y² = x³ − x + 1. Déplacez P et Q le long de la courbe.</p>
+    <div class="row">
+      <div class="field"><label for="re-p">Abscisse de P : <span id="re-pv"></span></label><input type="range" id="re-p" min="-1.3" max="2.2" step="0.01" value="-1"></div>
+      <div class="field"><label for="re-q">Abscisse de Q : <span id="re-qv"></span></label><input type="range" id="re-q" min="-1.3" max="2.2" step="0.01" value="1.4"></div>
+      <label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="re-dbl"> P = Q (doublement)</label>
+    </div>
+    <div class="svg-box" style="padding:0"><svg id="re-svg" viewBox="0 0 600 380" width="100%"></svg></div>
+  </div>
+
+  <h3 id="formules">Les formules modulo p</h3>
+  <pre>P = (x₁, y₁), Q = (x₂, y₂)
+
+λ = (y₂ − y₁) / (x₂ − x₁)  mod p        si P ≠ Q   (pente de la corde)
+λ = (3x₁² + a) / (2y₁)     mod p        si P = Q   (pente de la tangente)
+
+x₃ = λ² − x₁ − x₂          mod p
+y₃ = λ(x₁ − x₃) − y₁       mod p        P + Q = (x₃, y₃)</pre>
+  <p class="prose">« Diviser » modulo p signifie multiplier par l'<strong>inverse modulaire</strong> (algorithme d'Euclide étendu, module 02). Muni de cette addition, l'ensemble des points forme un <strong>groupe abélien</strong> : O est l'élément neutre, l'opposé de (x, y) est (x, −y).</p>
+
+  <div class="lab" id="lab-zp">
+    <div class="lab-title">Laboratoire — calculatrice de courbe sur Z<sub>p</sub></div>
+    <p class="lab-desc">Valeurs par défaut : l'exemple du cours, y² = x³ + x + 1 sur Z<sub>23</sub>. Cliquez sur un point pour choisir P, sur un second pour Q (ou deux fois sur le même pour 2P).</p>
+    <div class="row">
+      <div class="field narrow"><label for="z-p">p</label><input type="number" id="z-p" value="23"></div>
+      <div class="field narrow"><label for="z-a">a</label><input type="number" id="z-a" value="1"></div>
+      <div class="field narrow"><label for="z-b">b</label><input type="number" id="z-b" value="1"></div>
+      <button id="z-go">Tracer</button>
+    </div>
+    <div class="grid c2" style="align-items:start">
+      <div class="svg-box" style="padding:4px"><svg id="z-svg" viewBox="0 0 400 400" width="100%"></svg></div>
+      <div><div class="out" id="z-info"></div><div class="out" id="z-out">Sélectionnez P.</div></div>
+    </div>
+  </div>
+
+  <h2 id="logdiscret">Multiplication scalaire et logarithme discret</h2>
+  <div class="prose">
+    <p>Additionner P à lui-même k fois donne <code>Q = kP = P + P + … + P</code>. Toute la cryptographie sur courbes repose sur une asymétrie :</p>
+    <ul>
+      <li>calculer Q = kP est <strong>facile</strong>, grâce à la méthode doublement-addition (l'équivalent de carré-multiplication) : pour k = 160 = 10100000<sub>2</sub>, il suffit de 7 doublements et 1 addition, soit 8 opérations au lieu de 160 ;</li>
+      <li>retrouver k connaissant P et Q est <strong>très difficile</strong> : c'est le <strong>problème du logarithme discret</strong> sur courbe elliptique (ECDLP). Le meilleur algorithme connu demande environ √n opérations, soit 2<sup>128</sup> pour une courbe de 256 bits.</li>
+    </ul>
+  </div>
+  <div class="lab" id="lab-mul">
+    <div class="lab-title">Laboratoire — calculer kP, puis tenter de retrouver k</div>
+    <p class="lab-desc">Sur la courbe du laboratoire précédent (P = premier point sélectionné, ou le premier point de la liste).</p>
+    <div class="row">
+      <div class="field narrow"><label for="mu-k">k</label><input type="number" id="mu-k" value="13" min="1"></div>
+      <button id="mu-go">Calculer kP</button>
+      <button class="ghost" id="mu-log">Retrouver k par force brute</button>
+    </div>
+    <div class="out" id="mu-out"></div>
+  </div>
+
+  <h2 id="paires">Génération d'une paire de clés</h2>
+  <ol class="prose">
+    <li>Bob choisit une courbe E (a, b, p) et un <strong>point générateur</strong> P d'ordre n (nP = O).</li>
+    <li>Il tire un entier secret <strong>d<sub>B</sub></strong> au hasard dans [1, n − 1] : c'est sa <strong>clé privée</strong>.</li>
+    <li>Il calcule <strong>Q = d<sub>B</sub>·P</strong>.</li>
+    <li>Sa <strong>clé publique</strong> est (E, P, n, Q). Retrouver d<sub>B</sub> à partir de Q est le logarithme discret.</li>
+  </ol>
+  <div class="callout key"><strong>Courbes standard</strong>En pratique, personne ne choisit sa courbe : on utilise des courbes normalisées comme <strong>P-256</strong> (secp256r1), <strong>secp256k1</strong> (Bitcoin) ou <strong>Curve25519</strong> (X25519 pour l'échange de clés, Ed25519 pour la signature).</div>
+
+  <h2 id="dh">Diffie-Hellman : se mettre d'accord sur un secret</h2>
+  <div class="prose">
+    <p><strong>L'analogie des couleurs.</strong> Alice et Bob s'accordent publiquement sur une couleur commune (jaune). Chacun garde une couleur secrète (rouge pour Alice, bleu pour Bob), la mélange au jaune et envoie le mélange. Chacun ajoute alors sa couleur secrète au mélange reçu : ils obtiennent tous les deux jaune + rouge + bleu. Un espion a vu passer les deux mélanges, mais séparer des peintures mélangées est impossible.</p>
+    <p><strong>La version mathématique classique</strong> (dans Z<sub>p</sub>) :</p>
+    <ol>
+      <li>Paramètres publics : un grand nombre premier <strong>p</strong> et un générateur <strong>g</strong>.</li>
+      <li>Alice tire un secret <strong>a</strong> et calcule <strong>A = g<sup>a</sup> mod p</strong> ; Bob tire <strong>b</strong> et calcule <strong>B = g<sup>b</sup> mod p</strong>.</li>
+      <li>Ils échangent A et B en clair.</li>
+      <li>Alice calcule <strong>K = B<sup>a</sup> mod p</strong>, Bob calcule <strong>K = A<sup>b</sup> mod p</strong>. Les deux valent g<sup>ab</sup> mod p.</li>
+    </ol>
+  </div>
+  <div class="lab" id="lab-dh">
+    <div class="lab-title">Laboratoire — Diffie-Hellman classique</div>
+    <div class="row">
+      <div class="field narrow"><label for="dh-p">p</label><input type="text" id="dh-p" value="23"></div>
+      <div class="field narrow"><label for="dh-g">g</label><input type="text" id="dh-g" value="5"></div>
+      <div class="field narrow"><label for="dh-a">a (Alice)</label><input type="text" id="dh-a" value="6"></div>
+      <div class="field narrow"><label for="dh-b">b (Bob)</label><input type="text" id="dh-b" value="15"></div>
+      <button id="dh-go">Échanger</button>
+      <button class="ghost" id="dh-rand">Grands nombres aléatoires</button>
+    </div>
+    <div class="out" id="dh-out"></div>
+  </div>
+
+  <h3 id="ecdh">ECDH et ECDHE</h3>
+  <div class="prose">
+    <p>Sur une courbe, on remplace « g puissance a » par « a fois P » :</p>
+    <ol>
+      <li>Alice et Bob conviennent publiquement d'une courbe E et d'un point P.</li>
+      <li>Alice tire k<sub>A</sub> secret et envoie k<sub>A</sub>P ; Bob tire k<sub>B</sub> et envoie k<sub>B</sub>P.</li>
+      <li>Alice calcule k<sub>A</sub>(k<sub>B</sub>P), Bob calcule k<sub>B</sub>(k<sub>A</sub>P) : les deux obtiennent <strong>(k<sub>A</sub>k<sub>B</sub>)P</strong>.</li>
+    </ol>
+  </div>
+  <div class="grid c2">
+    <div class="card"><h4>ECDH</h4><p class="small">Les clés publiques sont <strong>certifiées</strong> (certificat ou autre mécanisme) : l'échange est authentifié. Mais les clés sont fixes : si une clé privée fuit un jour, tous les échanges passés peuvent être déchiffrés.</p></div>
+    <div class="card"><h4>ECDHE (Éphémère)</h4><p class="small">Des clés <strong>temporaires</strong> sont tirées pour chaque session puis effacées : c'est la <strong>confidentialité persistante</strong> (<em>forward secrecy</em>). Seul, ECDHE n'authentifie personne et serait vulnérable à l'homme du milieu : on le combine donc à une <strong>signature</strong> (ECDSA ou RSA) avec une clé certifiée. C'est le cas de TLS 1.3.</p></div>
+  </div>
+  <div class="lab" id="lab-ecdh">
+    <div class="lab-title">Laboratoire — ECDH sur une petite courbe</div>
+    <p class="lab-desc">Courbe y² = x³ + 2x + 2 sur Z<sub>17</sub>, point P = (5, 1) d'ordre 19.</p>
+    <div class="row">
+      <div class="field narrow"><label for="ec-a">k<sub>A</sub></label><input type="number" id="ec-a" value="3" min="1" max="18"></div>
+      <div class="field narrow"><label for="ec-b">k<sub>B</sub></label><input type="number" id="ec-b" value="7" min="1" max="18"></div>
+      <button id="ec-go">Échanger</button>
+    </div>
+    <div class="out" id="ec-out"></div>
+  </div>
+
+  <h2 id="chiffrement-ec">Chiffrer avec une courbe (ElGamal EC)</h2>
+  <div class="prose">
+    <p>Bob a la clé publique (E, P, n, Q = d<sub>B</sub>P). Le message est codé comme un point M de la courbe.</p>
+    <ol>
+      <li>Alice récupère la clé publique de Bob.</li>
+      <li>Elle choisit secrètement un entier aléatoire <strong>t</strong>.</li>
+      <li>Elle envoie le couple de points <strong>(C<sub>1</sub>, C<sub>2</sub>) = (tP, M + tQ)</strong>.</li>
+      <li>Bob calcule d<sub>B</sub>·C<sub>1</sub> = t·d<sub>B</sub>·P = tQ, puis <strong>M = C<sub>2</sub> − d<sub>B</sub>·C<sub>1</sub></strong>.</li>
+    </ol>
+  </div>
+  <div class="lab" id="lab-elg">
+    <div class="lab-title">Laboratoire — l'exercice du cours</div>
+    <p class="lab-desc">Paramètres p = 11, a = 1, b = 6, P = (2, 7). Clé secrète du destinataire k = 7, aléa t = 6.</p>
+    <div class="row">
+      <div class="field narrow"><label for="el-k">Clé secrète</label><input type="number" id="el-k" value="7"></div>
+      <div class="field narrow"><label for="el-t">Aléa t</label><input type="number" id="el-t" value="6"></div>
+      <div class="field narrow"><label for="el-mx">M.x</label><input type="number" id="el-mx" value="9"></div>
+      <div class="field narrow"><label for="el-my">M.y</label><input type="number" id="el-my" value="1"></div>
+      <button id="el-go">Chiffrer</button>
+    </div>
+    <div class="out" id="el-out"></div>
+  </div>
+
+  <h2 id="ecdsa">La signature ECDSA</h2>
+  <div class="prose">
+    <p>Alice possède la clé privée d et la clé publique Q = dP, sur une courbe dont le point P est d'ordre premier n. Pour signer un message m :</p>
+    <ol>
+      <li>Choisir un entier aléatoire <strong>k</strong> dans [1, n − 1] : le <em>nonce</em>, différent à chaque signature.</li>
+      <li>Calculer kP = (x<sub>1</sub>, y<sub>1</sub>) et <strong>r = x<sub>1</sub> mod n</strong>. Si r = 0, recommencer.</li>
+      <li>Calculer <strong>s = k<sup>−1</sup>·(h(m) + d·r) mod n</strong>. Si s = 0, recommencer (s doit être inversible pour la vérification).</li>
+      <li>La signature est le couple <strong>(r, s)</strong>.</li>
+    </ol>
+    <p>Pour vérifier avec la clé publique Q :</p>
+    <ol>
+      <li>Vérifier que r et s sont dans [1, n − 1].</li>
+      <li>Calculer <strong>w = s<sup>−1</sup> mod n</strong>, <strong>u<sub>1</sub> = h(m)·w mod n</strong> et <strong>u<sub>2</sub> = r·w mod n</strong>.</li>
+      <li>Calculer <strong>u<sub>1</sub>P + u<sub>2</sub>Q = (x<sub>0</sub>, y<sub>0</sub>)</strong> et v = x<sub>0</sub> mod n.</li>
+      <li>La signature est valide si et seulement si <strong>v = r</strong>.</li>
+    </ol>
+  </div>
+  <div class="callout key"><strong>Pourquoi v = r ?</strong>u<sub>1</sub>P + u<sub>2</sub>Q = (u<sub>1</sub> + u<sub>2</sub>d)P = w(h(m) + r·d)P. Or s = k<sup>−1</sup>(h(m) + d·r), donc w = s<sup>−1</sup> = k·(h(m) + d·r)<sup>−1</sup>. On obtient exactement kP, dont l'abscisse donne r.</div>
+  <div class="lab" id="lab-ecdsa">
+    <div class="lab-title">Laboratoire — signer et vérifier avec ECDSA</div>
+    <p class="lab-desc">Courbe y² = x³ + x + 6 sur Z<sub>11</sub>, P = (2, 7), n = 13. h(m) = SHA-256(m) mod 13. Minuscule pour suivre les calculs, la logique est identique sur P-256.</p>
+    <div class="row">
+      <div class="field wide"><label for="sg-m">Message</label><input type="text" id="sg-m" value="Virement de 100 euros"></div>
+      <div class="field narrow"><label for="sg-d">Clé privée d</label><input type="number" id="sg-d" value="7" min="1" max="12"></div>
+      <div class="field narrow"><label for="sg-k">Nonce k</label><input type="number" id="sg-k" value="3" min="1" max="12"></div>
+      <button id="sg-go">Signer</button>
+    </div>
+    <div class="out" id="sg-out"></div>
+    <div class="row">
+      <div class="field wide"><label for="sg-m2">Message à vérifier</label><input type="text" id="sg-m2" value="Virement de 100 euros"></div>
+      <button class="ghost" id="sg-ver">Vérifier avec (r, s)</button>
+    </div>
+    <div class="out" id="sg-vout"></div>
+  </div>
+
+  <h3 id="rsa-vs-ecdsa">RSA ou ECDSA : le rôle du nonce</h3>
+  <div class="grid c2">
+    <div class="card"><h4>Signature RSA</h4><p class="small">Déterministe : un même message signé deux fois avec la même clé donne exactement la même signature. Aucun secret aléatoire n'intervient au moment de signer.</p></div>
+    <div class="card"><h4>Signature ECDSA</h4><p class="small">Chaque signature utilise un nonce k secret et unique. Deux signatures du même message sont différentes. Mais si k est <strong>réutilisé</strong> ou prévisible, la clé privée se calcule immédiatement.</p></div>
+  </div>
+  <div class="lab" id="lab-nonce">
+    <div class="lab-title">Laboratoire — réutiliser le nonce fait fuir la clé privée</div>
+    <p class="lab-desc">On signe deux messages différents avec la même clé et le même k. L'attaquant ne voit que les messages et les signatures.</p>
+    <button id="nc-go">Lancer l'attaque</button>
+    <div class="out" id="nc-out"></div>
+    <p class="small muted">C'est exactement ainsi que la clé de signature de la PlayStation 3 a été extraite en 2010 : Sony utilisait toujours le même k.</p>
+  </div>
+
+  <h2 id="quiz">Testez-vous</h2>
+  <div id="quiz-box"></div>
+</main>
+</div>
+<script src="assets/js/app.js?v=1"></script>
+<script src="assets/js/lib/nummath.js?v=1"></script>
+<script src="assets/js/lib/hash.js?v=1"></script>
+<script src="assets/js/pages/courbes.js?v=1"></script>
+</body>
+</html>

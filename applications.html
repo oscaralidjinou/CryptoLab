@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Signatures, certificats X.509, ASN.1 et TLS | CryptoLab</title>
+<meta name="description" content="Signature numérique, enveloppe signée et chiffrée, certificats X.509, chaîne de confiance, encodage ASN.1/DER, handshake TLS 1.2 et 1.3, HTTPS avec OpenSSL, Apache et Tomcat.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/style.css?v=1">
+</head>
+<body>
+<div class="layout">
+<aside class="toc"></aside>
+<main>
+  <div class="page-head"><span class="kicker">Module 05</span>
+    <h1>Signatures, certificats et TLS</h1>
+    <p class="lead">Ce module assemble les briques précédentes : le hachage, RSA et les courbes elliptiques deviennent des signatures, des certificats et enfin le protocole TLS qui protège chaque connexion HTTPS.</p>
+  </div>
+
+  <h2 id="signature">La signature numérique</h2>
+  <div class="grid c2">
+    <div class="card"><h4>Signer (Alice)</h4><ol class="small"><li>Calculer l'empreinte <code>h = H(M)</code>.</li><li>Chiffrer cette empreinte avec <strong>sa clé privée</strong> : <code>S = h<sup>d</sup> mod n</code>.</li><li>Envoyer <code>M</code> et <code>S</code>.</li></ol></div>
+    <div class="card"><h4>Vérifier (Bob)</h4><ol class="small"><li>Recalculer <code>h' = H(M reçu)</code>.</li><li>Déchiffrer la signature avec <strong>la clé publique d'Alice</strong> : <code>S<sup>e</sup> mod n</code>.</li><li>Si le résultat est égal à h', la signature est valide.</li></ol></div>
+  </div>
+  <div class="callout key"><strong>Ce que garantit une signature</strong><strong>Intégrité</strong> (la moindre modification change H(M)), <strong>authentification</strong> de l'auteur et <strong>non-répudiation</strong> : seule la clé privée d'Alice a pu produire S, elle ne peut pas nier. On signe l'empreinte et non le message : c'est plus rapide et la taille ne dépend pas du message.</div>
+  <div class="lab" id="lab-sig">
+    <div class="lab-title">Laboratoire — signer et vérifier (RSA 1024 bits + SHA-256)</div>
+    <p class="lab-desc">Une paire de clés RSA est générée dans votre navigateur. Modifiez le message reçu pour voir la vérification échouer.</p>
+    <div class="row">
+      <div class="field wide"><label for="sg-m">Message signé par Alice</label><input type="text" id="sg-m" value="Je dois 50 euros à Bob. Alice"></div>
+      <button id="sg-go">Signer</button>
+    </div>
+    <div class="out" id="sg-out"></div>
+    <div class="row">
+      <div class="field wide"><label for="sg-r">Message reçu par Bob</label><input type="text" id="sg-r" value="Je dois 50 euros à Bob. Alice"></div>
+      <button class="ghost" id="sg-v">Vérifier</button>
+    </div>
+    <div class="out" id="sg-vout"></div>
+  </div>
+
+  <h3 id="enveloppe">Signer et chiffrer pour plusieurs destinataires</h3>
+  <p class="prose">Exemple du cours : A envoie un message M, à la fois signé et confidentiel, à B et à T. On combine signature, chiffrement symétrique et chiffrement asymétrique (<em>enveloppe numérique</em>) :</p>
+  <pre>[ M + [H(M)]<sub>KprA</sub> + KpubA ]<sub>Ksym</sub>  +  [Ksym]<sub>KpubB</sub>  +  [Ksym]<sub>KpubT</sub></pre>
+  <div id="env-steps"></div>
+
+  <h2 id="certificats">Les certificats numériques</h2>
+  <div class="prose">
+    <p><strong>Le problème :</strong> quand Bob reçoit la clé publique « d'Alice », comment être sûr qu'elle n'a pas été remplacée par celle d'un attaquant ?</p>
+    <p><strong>La solution :</strong> un <strong>certificat</strong> est un document émis par un organisme de confiance, l'<strong>autorité de certification (AC / CA)</strong>, qui associe une clé publique à une identité (nom d'une personne, nom de domaine d'un serveur, adresse e-mail…). L'AC <strong>signe</strong> le certificat avec sa clé privée : n'importe qui peut vérifier cette signature avec la clé publique de l'AC.</p>
+  </div>
+  <h3 id="x509">Structure d'un certificat X.509</h3>
+  <p class="prose">Cliquez sur un champ pour savoir à quoi il sert.</p>
+  <div class="grid c2" style="align-items:start">
+    <div class="card mono small" id="cert-view" style="line-height:2"></div>
+    <div class="callout" id="cert-explain" style="margin:0">Sélectionnez un champ.</div>
+  </div>
+
+  <h3 id="extensions">Les extensions (v3)</h3>
+  <div class="prose">
+    <p>Chaque extension est définie par trois champs : <strong>type</strong> (un OID), <strong>criticité</strong> (si elle est critique et que le logiciel ne la comprend pas, il doit rejeter le certificat) et <strong>valeur</strong>.</p>
+    <p>Exemple : <strong>KeyUsage</strong> (OID 2.5.29.15) précise les usages autorisés de la clé publique. Une clé peut par exemple servir à signer mais pas à chiffrer.</p>
+  </div>
+  <div class="lab" id="lab-ku">
+    <div class="lab-title">Laboratoire — composer un KeyUsage</div>
+    <div id="ku-boxes" class="grid c2"></div>
+    <div class="out" id="ku-out"></div>
+  </div>
+
+  <h3 id="chaine">La chaîne de confiance</h3>
+  <div class="prose">
+    <p>Les navigateurs et systèmes d'exploitation embarquent une liste d'<strong>AC racines</strong> (certificats autosignés). Une racine signe des <strong>AC intermédiaires</strong>, qui signent les certificats des serveurs. Pour valider un certificat, on remonte la chaîne jusqu'à une racine connue, en vérifiant à chaque niveau : la signature, les dates de validité, la non-révocation (listes CRL ou OCSP), les usages (keyCertSign pour une AC) et le nom.</p>
+  </div>
+  <div class="callout example"><strong>Cas réel : quand un intermédiaire expire</strong>Le 4 avril 2015, un certificat intermédiaire de Google (Google Internet Authority G2) a expiré dans la chaîne de confiance de Gmail. Des clients de messagerie ont affiché des alertes de sécurité jusqu'au remplacement du certificat, le jour même. Un seul maillon invalide suffit à rendre toute la chaîne invalide.</div>
+  <div class="lab" id="lab-chain">
+    <div class="lab-title">Laboratoire — valider une chaîne de certificats</div>
+    <p class="lab-desc">Simulez des problèmes et observez la décision du navigateur et l'alerte TLS correspondante.</p>
+    <div class="grid c2">
+      <label class="small"><input type="checkbox" data-c="rootUnknown"> AC racine absente du magasin de confiance</label>
+      <label class="small"><input type="checkbox" data-c="interExpired"> Certificat intermédiaire expiré</label>
+      <label class="small"><input type="checkbox" data-c="interNoCA"> Intermédiaire sans keyCertSign</label>
+      <label class="small"><input type="checkbox" data-c="leafRevoked"> Certificat du serveur révoqué</label>
+      <label class="small"><input type="checkbox" data-c="leafName"> Nom de domaine différent</label>
+      <label class="small"><input type="checkbox" data-c="leafSig"> Signature du certificat serveur falsifiée</label>
+    </div>
+    <div id="chain-out" style="margin-top:12px"></div>
+  </div>
+
+  <h2 id="asn1">ASN.1 et l'encodage DER</h2>
+  <div class="prose">
+    <p>Un certificat est décrit en <strong>ASN.1</strong> (un langage de description de structures) et stocké en binaire avec l'encodage <strong>DER</strong>. Chaque valeur est codée en <strong>TLV</strong> : <strong>T</strong>ype (1 octet), <strong>L</strong>ongueur, <strong>V</strong>aleur.</p>
+  </div>
+  <div class="grid c2">
+    <div class="card"><h4>Types primitifs</h4><p class="small mono">BOOLEAN (1) · INTEGER (2) · BIT STRING (3) · OCTET STRING (4) · NULL (5) · OBJECT IDENTIFIER (6) · UTF8String (12) · UTCTime (23)</p></div>
+    <div class="card"><h4>Types construits</h4><p class="small mono">SEQUENCE (16, octet 0x30) ≈ struct en C · SEQUENCE OF ≈ tableau · SET (17) · CHOICE ≈ union</p></div>
+  </div>
+  <p class="prose small">L'octet de type se lit ainsi : 2 bits de <strong>classe</strong> (00 = universel), 1 bit <strong>primitif (0) / construit (1)</strong>, 5 bits de <strong>numéro de type</strong>. Exemples du cours : l'entier 49 → <code>00000010 00000001 00110001</code> (02 01 31) ; la chaîne « xy » → <code>00000100 00000010 01111000 01111001</code> (04 02 78 79).</p>
+  <div class="lab" id="lab-der">
+    <div class="lab-title">Laboratoire — encodeur DER</div>
+    <div class="row">
+      <div class="field narrow"><label for="der-t">Type</label><select id="der-t"><option value="int">INTEGER</option><option value="bool">BOOLEAN</option><option value="null">NULL</option><option value="oct">OCTET STRING</option><option value="utf8">UTF8String</option><option value="oid">OBJECT IDENTIFIER</option><option value="seq">SEQUENCE (version + numéro de série)</option></select></div>
+      <div class="field wide"><label for="der-v">Valeur</label><input type="text" id="der-v" value="49"></div>
+      <button id="der-go">Encoder</button>
+    </div>
+    <div class="out" id="der-out"></div>
+  </div>
+  <pre class="small">Certificate ::= SEQUENCE {
+    tbsCertificate       SEQUENCE {          -- la partie signée (« to be signed »)
+        version              [0] INTEGER,    -- 2 = v3
+        serialNumber         INTEGER,
+        signature            AlgorithmIdentifier,
+        issuer               Name,            -- DN de l'AC
+        validity             SEQUENCE { notBefore UTCTime, notAfter UTCTime },
+        subject              Name,
+        subjectPublicKeyInfo SEQUENCE { algorithm, subjectPublicKey BIT STRING },
+        extensions       [3] SEQUENCE OF Extension  -- v3 uniquement
+    },
+    signatureAlgorithm   AlgorithmIdentifier, -- algorithme utilisé pour signer le TBS
+    signatureValue       BIT STRING           -- la signature de l'AC sur tbsCertificate
+}</pre>
+
+  <h2 id="tls">Le protocole TLS</h2>
+  <div class="prose">
+    <p>TLS (anciennement SSL) s'insère entre TCP et l'application. Il fournit la confidentialité, l'intégrité et l'authentification du serveur (et optionnellement du client). Il se compose de quatre sous-protocoles :</p>
+  </div>
+  <div class="grid c2" style="align-items:center">
+    <div class="svg-box"><svg viewBox="0 0 360 200" width="100%" role="img" aria-label="Pile TLS">
+      <g font-size="13" text-anchor="middle">
+        <rect x="10" y="10" width="340" height="34" rx="7" fill="var(--panel-2)" stroke="var(--line)"/><text x="180" y="32" fill="var(--text)">Application (HTTP, SMTP, IMAP…)</text>
+        <rect x="10" y="54" width="150" height="34" rx="7" fill="var(--accent)"/><text x="85" y="76" fill="var(--accent-ink)" font-weight="700">Handshake</text>
+        <rect x="168" y="54" width="86" height="34" rx="7" fill="var(--violet)"/><text x="211" y="76" fill="#fff" font-weight="700">Alert</text>
+        <rect x="262" y="54" width="88" height="34" rx="7" fill="var(--warn)"/><text x="306" y="76" fill="#1a1200" font-weight="700">CCS</text>
+        <rect x="10" y="98" width="340" height="34" rx="7" fill="var(--good)"/><text x="180" y="120" fill="#03130d" font-weight="700">Record</text>
+        <rect x="10" y="142" width="340" height="34" rx="7" fill="var(--panel-2)" stroke="var(--line)"/><text x="180" y="164" fill="var(--text)">TCP</text>
+      </g></svg></div>
+    <ul class="small">
+      <li><strong>Handshake</strong> : négocie les paramètres de sécurité (version, suite de chiffrement), authentifie et établit les clés.</li>
+      <li><strong>Record</strong> : protège (chiffre et authentifie) les données applicatives et les messages des autres sous-protocoles.</li>
+      <li><strong>ChangeCipherSpec</strong> : signale à la couche Record le passage aux nouveaux paramètres négociés.</li>
+      <li><strong>Alert</strong> : signale les erreurs, fatales ou simples avertissements.</li>
+    </ul>
+  </div>
+
+  <h3 id="handshake12">Le handshake TLS 1.2</h3>
+  <div id="seq-tls12"></div>
+  <h3 id="handshake13">Le handshake TLS 1.3</h3>
+  <p class="prose">TLS 1.3 (2018) supprime ClientKeyExchange et ServerKeyExchange : le client envoie directement sa part <strong>ECDHE</strong> dans le ClientHello. Le handshake ne demande plus qu'un aller-retour, tout ce qui suit le ServerHello est chiffré, et seuls les échanges éphémères (confidentialité persistante) et les chiffrements authentifiés (AES-GCM, ChaCha20-Poly1305) sont autorisés.</p>
+  <div id="seq-tls13"></div>
+
+  <h3 id="alertes">Les principales alertes</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Message</th><th>Contexte</th><th>Type</th></tr>
+    <tr><td><code>bad_certificate</code></td><td>Échec de vérification d'un certificat</td><td>fatal</td></tr>
+    <tr><td><code>bad_record_mac</code></td><td>Réception d'un MAC erroné (données modifiées)</td><td>fatal</td></tr>
+    <tr><td><code>certificate_expired</code></td><td>Certificat périmé</td><td>fatal</td></tr>
+    <tr><td><code>certificate_revoked</code></td><td>Certificat révoqué (mis en opposition)</td><td>fatal</td></tr>
+    <tr><td><code>certificate_unknown</code></td><td>Certificat invalide pour un autre motif</td><td>fatal</td></tr>
+    <tr><td><code>unknown_ca</code></td><td>Chaîne qui ne remonte à aucune AC de confiance</td><td>fatal</td></tr>
+    <tr><td><code>close_notify</code></td><td>Fermeture volontaire de la session</td><td>avertissement</td></tr>
+    <tr><td><code>handshake_failure</code></td><td>Impossible de s'entendre sur des paramètres acceptables</td><td>fatal</td></tr>
+    <tr><td><code>illegal_parameter</code></td><td>Paramètre hors bornes ou incohérent</td><td>fatal</td></tr>
+    <tr><td><code>unexpected_message</code></td><td>Message reçu au mauvais moment</td><td>fatal</td></tr>
+    <tr><td><code>unsupported_certificate</code></td><td>Type de certificat non reconnu</td><td>avertissement ou fatal</td></tr>
+  </table></div>
+  <p class="small muted">Ports usuels « au-dessus de TLS » : HTTPS 443, SMTPS 465, IMAPS 993, POP3S 995, LDAPS 636.</p>
+
+  <h2 id="https">Mettre en place HTTPS</h2>
+  <h3 id="openssl">Avec OpenSSL : AC, demande et signature</h3>
+  <pre># 1. Paire de clés du serveur (genpkey fonctionne pour tout algorithme)
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out serveur.key
+openssl pkey -in serveur.key -text -noout          # afficher la clé
+openssl pkey -in serveur.key -pubout -out serveur.pub   # extraire la clé publique
+
+# 2. Demande de certificat (CSR) : on y met le nom du serveur, ex. CN=www.exemple.fr
+openssl req -new -key serveur.key -out serveur.csr
+
+# 3. Créer une AC de test : clé (protégée par mot de passe) + certificat autosigné d'un an
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -aes256 -out ca.key
+openssl req -new -x509 -days 365 -key ca.key -out ca.crt
+
+# 4. L'AC signe la demande
+openssl x509 -req -in serveur.csr -CA ca.crt -CAkey ca.key -CAcreateserial -days 365 -out serveur.crt
+
+# Lire un certificat
+openssl x509 -in serveur.crt -text -noout</pre>
+  <div class="callout warn"><strong>Tailles de clés</strong>Les anciens supports utilisent parfois 1024 bits : ce n'est plus suffisant. Utilisez au minimum 2048 bits en RSA, ou une clé EC (<code>-algorithm EC -pkeyopt ec_paramgen_curve:P-256</code>).</div>
+  <h3 id="apache">Avec Apache (mod_ssl)</h3>
+  <pre>dnf -y install openssl mod_ssl
+# /etc/httpd/conf.d/ssl.conf
+SSLCertificateFile    /etc/pki/tls/certs/serveur.crt
+SSLCertificateKeyFile /etc/pki/tls/private/serveur.key
+SSLProtocol           -all +TLSv1.2 +TLSv1.3</pre>
+  <h3 id="tomcat">Avec Tomcat</h3>
+  <pre># Paire de clés + certificat autosigné dans un keystore Java
+keytool -genkeypair -alias tomcatssl -keyalg RSA -keysize 2048 -keystore keystore.jks -validity 3650
+keytool -list -keystore keystore.jks
+
+&lt;!-- conf/server.xml : connecteur HTTPS (implémentation JSSE, non bloquante) --&gt;
+&lt;Connector protocol="org.apache.coyote.http11.Http11NioProtocol"
+           port="8443" maxThreads="200" scheme="https" secure="true" SSLEnabled="true"
+           keystoreFile="${user.home}/keystore.jks" keystorePass="********"
+           clientAuth="false" sslProtocol="TLS"/&gt;
+
+&lt;!-- Redirection du HTTP vers le port sécurisé --&gt;
+&lt;Connector port="8080" protocol="HTTP/1.1" connectionTimeout="20000" redirectPort="8443"/&gt;</pre>
+  <p class="small muted prose">Tomcat propose deux implémentations : JSSE (Java Secure Socket Extension, fournie avec Java) et APR (Apache Portable Runtime, qui utilise OpenSSL). Le nom de la classe dans l'attribut <code>protocol</code> choisit l'implémentation : <code>Http11NioProtocol</code> (Java non bloquant), <code>Http11AprProtocol</code> (natif APR). <code>clientAuth="true"</code> exige un certificat client (authentification mutuelle).</p>
+
+  <h2 id="autres">Autres applications</h2>
+  <div class="grid c3">
+    <div class="card"><h4>SSH</h4><p class="small">Connexion à distance chiffrée. Échange de clé Diffie-Hellman (souvent X25519), authentification du serveur par sa clé d'hôte, puis de l'utilisateur par mot de passe ou par clé publique.</p></div>
+    <div class="card"><h4>DNSSEC</h4><p class="small">Les réponses DNS sont signées : un résolveur peut vérifier qu'une adresse IP n'a pas été falsifiée (empoisonnement de cache). Chaîne de confiance depuis la racine du DNS.</p></div>
+    <div class="card"><h4>JCA / JCE</h4><p class="small">Java Cryptography Architecture / Extension : les API Java (MessageDigest, Cipher, Signature, KeyStore…) qui exposent ces algorithmes aux applications.</p></div>
+    <div class="card"><h4>SET</h4><p class="small">Secure Electronic Transaction : protocole de paiement par carte des années 1990, fondé sur les certificats et la double signature. Remplacé par 3-D Secure.</p></div>
+    <div class="card"><h4>Contrôle d'intégrité (IDS)</h4><p class="small">Des outils comme AIDE ou Tripwire stockent les empreintes des fichiers système et alertent si l'une change : signe possible d'une intrusion.</p></div>
+    <div class="card"><h4>Signature de code et e-mail</h4><p class="small">Mises à jour logicielles signées, e-mails S/MIME ou PGP : toujours le même principe d'empreinte signée et de certificat.</p></div>
+  </div>
+
+  <h2 id="quiz">Testez-vous</h2>
+  <div id="quiz-box"></div>
+</main>
+</div>
+<script src="assets/js/app.js?v=1"></script>
+<script src="assets/js/lib/nummath.js?v=1"></script>
+<script src="assets/js/lib/hash.js?v=1"></script>
+<script src="assets/js/pages/applications.js?v=1"></script>
+</body>
+</html>

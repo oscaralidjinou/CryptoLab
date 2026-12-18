@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cryptographie à clé publique et RSA | CryptoLab</title>
+<meta name="description" content="Clé publique, RSA pas à pas : génération de clés, algorithme d'Euclide étendu, exponentiation modulaire, chiffrement, signature et attaque par factorisation.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/style.css?v=1">
+</head>
+<body>
+<div class="layout">
+<aside class="toc"></aside>
+<main>
+  <div class="page-head"><span class="kicker">Module 02</span>
+    <h1>Clé publique et RSA</h1>
+    <p class="lead">Comment chiffrer pour quelqu'un sans jamais avoir partagé de secret avec lui ? La cryptographie asymétrique résout le problème de la transmission de la clé, au prix de calculs beaucoup plus lourds.</p>
+  </div>
+
+  <h2 id="principe">Le principe de la clé publique</h2>
+  <div class="prose">
+    <p>Chaque utilisateur possède une <strong>paire de clés</strong> liées mathématiquement :</p>
+    <ul>
+      <li>une <strong>clé publique</strong>, diffusée à tout le monde (comme un cadenas ouvert que l'on distribue) ;</li>
+      <li>une <strong>clé privée</strong>, gardée en lieu sûr (la seule clé qui ouvre ce cadenas).</li>
+    </ul>
+    <p>Le lien entre les deux est tel qu'il est <strong>calculatoirement impossible</strong> de retrouver la clé privée à partir de la clé publique.</p>
+  </div>
+  <div class="grid c2">
+    <div class="card"><h4>🔒 Pour la confidentialité</h4><p class="small">L'expéditeur chiffre avec la <strong>clé publique du destinataire</strong>. Seul le destinataire, avec sa clé privée, peut déchiffrer.</p><pre>C = Chiffrer(M, Kpub<sub>Bob</sub>)
+M = Déchiffrer(C, Kpriv<sub>Bob</sub>)</pre></div>
+    <div class="card"><h4>✍️ Pour l'authentification</h4><p class="small">L'expéditeur « chiffre » avec <strong>sa propre clé privée</strong>. Tout le monde peut vérifier avec sa clé publique : seul lui a pu produire ce résultat. C'est le principe de la <strong>signature</strong>.</p><pre>S = Signer(M, Kpriv<sub>Alice</sub>)
+Vérifier(S, Kpub<sub>Alice</sub>) → M ?</pre></div>
+  </div>
+
+  <h2 id="rappels">Rappels d'arithmétique</h2>
+  <div class="grid c3">
+    <div class="card"><h4>Modulo</h4><p class="small"><code>a mod n</code> est le reste de la division de a par n. <code>17 mod 5 = 2</code>. Les calculs « tournent » comme les heures d'une horloge.</p></div>
+    <div class="card"><h4>PGCD</h4><p class="small">Plus grand diviseur commun. Si <code>pgcd(a, n) = 1</code>, a et n sont <strong>premiers entre eux</strong> et a possède un inverse modulo n.</p></div>
+    <div class="card"><h4>Inverse modulaire</h4><p class="small"><code>d = e⁻¹ mod φ</code> est le nombre tel que <code>e × d mod φ = 1</code>. On le calcule avec l'algorithme d'Euclide étendu.</p></div>
+    <div class="card"><h4>Indicatrice d'Euler</h4><p class="small">φ(n) compte les entiers de 1 à n premiers avec n. Pour n = p × q (p, q premiers) : <code>φ(n) = (p − 1)(q − 1)</code>.</p></div>
+    <div class="card"><h4>Théorème d'Euler</h4><p class="small">Si pgcd(M, n) = 1 : <code>M<sup>φ(n)</sup> mod n = 1</code>. C'est la raison pour laquelle RSA fonctionne.</p></div>
+    <div class="card"><h4>Problème difficile</h4><p class="small">Multiplier p × q est instantané. Retrouver p et q à partir de n est extrêmement long quand n dépasse plusieurs centaines de chiffres.</p></div>
+  </div>
+
+  <h2 id="rsa">L'algorithme RSA</h2>
+  <p class="prose">Inventé en 1977 par <strong>R</strong>ivest, <strong>S</strong>hamir et <strong>A</strong>dleman, RSA est encore très largement utilisé. Sa sécurité repose sur la difficulté de <strong>factoriser</strong> un très grand nombre.</p>
+  <h3 id="rsa-cles">Génération des clés</h3>
+  <ol class="prose">
+    <li>Choisir deux grands nombres premiers <strong>p</strong> et <strong>q</strong>.</li>
+    <li>Calculer le module <strong>n = p × q</strong> et <strong>φ(n) = (p − 1)(q − 1)</strong>.</li>
+    <li>Choisir <strong>e</strong> avec 1 &lt; e &lt; φ(n) et <strong>pgcd(e, φ(n)) = 1</strong>.</li>
+    <li>Calculer <strong>d = e⁻¹ mod φ(n)</strong> avec l'algorithme d'Euclide étendu.</li>
+    <li>Publier <strong>{e, n}</strong> (clé publique), garder <strong>{d, n}</strong> (clé privée) et <strong>détruire p, q et φ(n)</strong>.</li>
+  </ol>
+  <h3 id="rsa-chiffrement">Chiffrement et déchiffrement</h3>
+  <pre>Chiffrer   : C = M<sup>e</sup> mod n     (clé publique du destinataire)
+Déchiffrer : M = C<sup>d</sup> mod n     (clé privée du destinataire)</pre>
+  <div class="callout key"><strong>Pourquoi ça marche</strong>Comme e × d = 1 + k·φ(n), on a C<sup>d</sup> = M<sup>e·d</sup> = M × (M<sup>φ(n)</sup>)<sup>k</sup> = M × 1<sup>k</sup> = M (mod n), grâce au théorème d'Euler. Le message M doit être un nombre inférieur à n : un texte est d'abord codé en nombres (par exemple en ASCII, caractère par caractère dans les petits exemples).</div>
+
+  <h3 id="exemple">L'exemple du cours, pas à pas</h3>
+  <p class="prose">Un professeur veut envoyer une note à un étudiant. L'étudiant (le récepteur) génère sa paire de clés, envoie sa clé publique au professeur, qui chiffre la note.</p>
+  <div id="ex-steps"></div>
+
+  <div class="lab" id="lab-rsa">
+    <div class="lab-title">Laboratoire — générateur RSA</div>
+    <p class="lab-desc">Saisissez vos propres nombres premiers ou tirez-les au hasard. Toutes les étapes sont recalculées.</p>
+    <div class="row">
+      <div class="field narrow"><label for="r-p">p</label><input type="text" id="r-p" value="61"></div>
+      <div class="field narrow"><label for="r-q">q</label><input type="text" id="r-q" value="53"></div>
+      <div class="field narrow"><label for="r-e">e</label><input type="text" id="r-e" value="17"></div>
+      <button id="r-gen">Calculer les clés</button>
+      <div class="field narrow"><label for="r-bits">Taille de p et q</label><select id="r-bits"><option>8</option><option selected>16</option><option>32</option><option>64</option><option>256</option><option>512</option></select></div>
+      <button class="ghost" id="r-rand">Tirer p et q au hasard</button>
+    </div>
+    <div class="out" id="r-keys"></div>
+    <div class="row">
+      <div class="field wide"><label for="r-msg">Message à chiffrer (texte, codé en ASCII/UTF-8 octet par octet)</label><input type="text" id="r-msg" value="Note: 17/20"></div>
+      <button id="r-enc">Chiffrer puis déchiffrer</button>
+    </div>
+    <div class="out" id="r-out"></div>
+  </div>
+
+  <h2 id="euclide">L'algorithme d'Euclide étendu</h2>
+  <div class="prose">
+    <p>Pour trouver <code>d = e⁻¹ mod φ</code>, on applique l'algorithme d'Euclide à (φ, e) en gardant, à chaque division, les coefficients qui expriment le reste en fonction de φ et de e. Quand le reste atteint 1, le coefficient de e est l'inverse cherché.</p>
+    <p>Chaque ligne vérifie <code>r = s × φ + t × e</code>. On calcule <code>q = ⌊r<sub>i−1</sub> / r<sub>i</sub>⌋</code>, puis <code>r<sub>i+1</sub> = r<sub>i−1</sub> − q × r<sub>i</sub></code> (et de même pour s et t).</p>
+  </div>
+  <div class="lab" id="lab-euclide">
+    <div class="lab-title">Laboratoire — inverse modulaire</div>
+    <div class="row">
+      <div class="field narrow"><label for="eu-b">b (ex. e)</label><input type="text" id="eu-b" value="5"></div>
+      <div class="field narrow"><label for="eu-n">n (ex. φ)</label><input type="text" id="eu-n" value="72"></div>
+      <button id="eu-go">Calculer b⁻¹ mod n</button>
+    </div>
+    <div id="eu-out"></div>
+  </div>
+
+  <h2 id="expo">L'exponentiation modulaire rapide</h2>
+  <p class="prose">Calculer 75<sup>29</sup> puis réduire modulo 91 donnerait un nombre de 55 chiffres ; avec une clé de 2048 bits, ce serait impossible. On utilise la méthode <strong>carré-multiplication</strong> : on parcourt les bits de l'exposant de gauche à droite ; pour chaque bit, on élève au carré, et si le bit vaut 1, on multiplie par la base. On réduit modulo n à chaque étape : les nombres restent petits.</p>
+  <div class="lab" id="lab-expo">
+    <div class="lab-title">Laboratoire — carré-multiplication</div>
+    <div class="row">
+      <div class="field narrow"><label for="ex-b">Base</label><input type="text" id="ex-b" value="75"></div>
+      <div class="field narrow"><label for="ex-e">Exposant</label><input type="text" id="ex-e" value="29"></div>
+      <div class="field narrow"><label for="ex-n">Modulo</label><input type="text" id="ex-n" value="91"></div>
+      <button id="ex-go">Calculer</button>
+    </div>
+    <div id="ex-out"></div>
+  </div>
+
+  <h2 id="attaque">Attaque : casser une petite clé</h2>
+  <div class="prose">
+    <p>La clé publique contient n. Si l'on parvient à <strong>factoriser</strong> n en p × q, on recalcule φ(n), puis d, exactement comme le propriétaire de la clé. Tout le secret s'effondre.</p>
+    <p><strong>Exercice du cours :</strong> la clé publique du responsable est (e, n) = (7, 55). Vous interceptez la note chiffrée C = 25. Retrouvez la note.</p>
+  </div>
+  <div class="lab" id="lab-attack">
+    <div class="lab-title">Laboratoire — factoriser et déchiffrer</div>
+    <div class="row">
+      <div class="field narrow"><label for="at-e">e</label><input type="text" id="at-e" value="7"></div>
+      <div class="field"><label for="at-n">n</label><input type="text" id="at-n" value="55"></div>
+      <div class="field"><label for="at-c">Chiffré intercepté C</label><input type="text" id="at-c" value="25"></div>
+      <button id="at-go">Attaquer</button>
+    </div>
+    <div class="out" id="at-out"></div>
+    <p class="small muted">Si l'on comprend l'énoncé comme « la note vaut 25 », le chiffré envoyé serait 25<sup>7</sup> mod 55 = 20 ; mettez C = 20 pour vérifier que l'attaque redonne 25.</p>
+  </div>
+  <div class="callout warn"><strong>Ordres de grandeur</strong>Factoriser un n de 2 chiffres est immédiat. Le record public (RSA-250, 829 bits) a demandé environ 2 700 années-cœur de calcul en 2020. Les clés RSA actuelles font <strong>2048 bits minimum</strong> (617 chiffres décimaux) ; 3072 bits sont recommandés au-delà de 2030.</div>
+
+  <h2 id="pratique">RSA dans la vraie vie</h2>
+  <ul class="prose">
+    <li><strong>Jamais de RSA « nu »</strong> : RSA tel que présenté est déterministe (même M → même C). On ajoute un remplissage aléatoire (OAEP pour le chiffrement, PSS pour la signature).</li>
+    <li><strong>On ne chiffre pas de gros messages en RSA</strong> : c'est lent. On chiffre une clé AES aléatoire en RSA, puis les données en AES : c'est le <em>chiffrement hybride</em> (module 05).</li>
+    <li><strong>Signer</strong> = calculer <code>S = H(M)<sup>d</sup> mod n</code> sur l'empreinte du message (module 03), vérifier = comparer <code>S<sup>e</sup> mod n</code> à H(M).</li>
+  </ul>
+
+  <h2 id="quiz">Testez-vous</h2>
+  <div id="quiz-box"></div>
+</main>
+</div>
+<script src="assets/js/app.js?v=1"></script>
+<script src="assets/js/lib/nummath.js?v=1"></script>
+<script src="assets/js/pages/asymetrique.js?v=1"></script>
+</body>
+</html>

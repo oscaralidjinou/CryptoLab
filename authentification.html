@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Protocoles d'authentification — défi-réponse, réflexion, Needham-Schroeder, Kerberos | CryptoLab</title>
+<meta name="description" content="NTP, authentification par défi-réponse et estampille, authentification mutuelle et attaque par réflexion, clés de session, KDC, Needham-Schroeder, Kerberos et preuve de travail, avec simulations animées.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/style.css?v=1">
+</head>
+<body>
+<div class="layout">
+<aside class="toc"></aside>
+<main>
+  <div class="page-head"><span class="kicker">Module 06</span>
+    <h1>Protocoles d'authentification</h1>
+    <p class="lead">Un bon algorithme ne suffit pas : la façon d'enchaîner les messages compte autant. Ce module montre comment prouver son identité, et surtout comment des protocoles qui semblent corrects se font piéger par le rejeu, la réflexion ou l'homme du milieu.</p>
+  </div>
+  <div class="callout"><strong>Notations</strong><code>f(K, X)</code> ou <code>K{X}</code> : X chiffré (ou haché avec) la clé K. <code>R</code>, <code>N</code> : nombre aléatoire à usage unique (défi, <em>nonce</em>). <code>{X}Bob</code> : X chiffré avec la clé publique de Bob. <code>[X]Alice</code> : X signé par Alice. Trudy (ou C) est l'attaquante.</div>
+
+  <h2 id="ntp">Le serveur de temps (NTP)</h2>
+  <div class="prose">
+    <p>Plusieurs protocoles reposent sur des <strong>estampilles</strong> (horodatages) : Kerberos, la validité des certificats, les journaux d'audit. Il faut donc des horloges synchronisées. NTP (et ses implémentations <code>ntpd</code>, <code>ntpsec</code>, <code>chrony</code>) synchronise une machine sur des serveurs de temps, organisés en <strong>strates</strong> :</p>
+  </div>
+  <div class="grid c2" style="align-items:center">
+    <div class="svg-box"><svg viewBox="0 0 360 230" width="100%" role="img" aria-label="Strates NTP">
+      <g text-anchor="middle" font-size="12.5">
+        <polygon points="180,10 220,55 140,55" fill="var(--warn)"/><text x="180" y="47" fill="#1a1200" font-weight="700">0</text>
+        <polygon points="140,60 220,60 255,105 105,105" fill="var(--accent)"/><text x="180" y="88" fill="var(--accent-ink)" font-weight="700">Strate 1</text>
+        <polygon points="105,110 255,110 290,155 70,155" fill="var(--violet)"/><text x="180" y="138" fill="#fff" font-weight="700">Strate 2</text>
+        <polygon points="70,160 290,160 325,205 35,205" fill="var(--good)"/><text x="180" y="188" fill="#03130d" font-weight="700">Strate 3</text>
+      </g>
+      <g font-size="11" fill="var(--muted)"><text x="232" y="36">horloges atomiques, GPS</text><text x="262" y="226" text-anchor="end">… jusqu'à 15 niveaux</text></g>
+    </svg></div>
+    <ul class="small">
+      <li><strong>Strate 0</strong> : horloges de référence (atomiques, GPS). Pas sur le réseau directement.</li>
+      <li><strong>Strate 1</strong> : serveurs primaires reliés à une strate 0 (environ 230 dans le monde).</li>
+      <li><strong>Strate 2</strong> : serveurs secondaires publics, par exemple ceux des universités (environ 4 500).</li>
+      <li><strong>Strate 3</strong> : en général le serveur NTP de l'entreprise, qui synchronise tous les postes. Les simples clients ne doivent pas interroger directement les strates 1.</li>
+    </ul>
+  </div>
+  <pre># /etc/ntp.conf (ntpd)                 # /etc/chrony.conf (chrony)
+server 0.fr.pool.ntp.org iburst        pool fr.pool.ntp.org iburst
+server 1.fr.pool.ntp.org iburst        driftfile /var/lib/chrony/drift
+driftfile /var/db/ntp.drift            # vérifier : chronyc sources -v</pre>
+
+  <h2 id="simple">Authentification simple</h2>
+  <h3 id="defi-reponse">Défi-réponse avec une clé partagée</h3>
+  <div class="prose">
+    <p>Bob (le serveur) envoie un défi aléatoire <strong>R</strong> ; Alice renvoie <strong>f(K, R)</strong>. Bob fait le même calcul et compare. Le mot de passe ne circule jamais, et comme R change à chaque fois, une réponse enregistrée ne sert à rien plus tard.</p>
+    <p><strong>Variante :</strong> Bob envoie f(K, R), Alice doit renvoyer R : elle prouve qu'elle sait <em>déchiffrer</em>.</p>
+  </div>
+  <div id="seq-cr"></div>
+  <div class="callout warn"><strong>Vulnérabilités</strong><ul class="small"><li>La clé est stockée dans la base du serveur (et de tous les serveurs où Alice utilise la même clé) : un vol de base compromet tout.</li><li>L'espion voit le couple (R, f(K, R)) en clair : si K dérive d'un mot de passe faible, il peut tester un <strong>dictionnaire</strong> hors ligne.</li></ul></div>
+  <div class="lab" id="lab-dict">
+    <div class="lab-title">Laboratoire — attaque par dictionnaire sur un défi-réponse</div>
+    <p class="lab-desc">K = SHA-256(mot de passe), f = HMAC-SHA256. L'attaquant a capturé un seul échange et teste une liste de mots de passe courants.</p>
+    <div class="row">
+      <div class="field"><label for="dc-pw">Mot de passe d'Alice</label><input type="text" id="dc-pw" value="soleil2024"></div>
+      <button id="dc-go">Capturer et attaquer</button>
+    </div>
+    <div class="out" id="dc-out"></div>
+  </div>
+
+  <h3 id="estampille">Avec une estampille</h3>
+  <div class="prose">
+    <p>Alice envoie en <strong>un seul message</strong> <code>f(K, horodatage)</code>. Bob déchiffre et vérifie que l'heure est dans un intervalle acceptable. Il n'y a plus de défi en clair, donc l'attaque par dictionnaire devient difficile, mais il faut des <strong>horloges synchronisées</strong> (NTP).</p>
+    <ul>
+      <li><strong>Rejeu vers un autre serveur</strong> : si Alice utilise la même clé ailleurs, l'attaquant rejoue le message pendant la fenêtre de validité. Remède : concaténer l'identité du serveur, <code>f(K, Bob | horodatage)</code>.</li>
+      <li><strong>Avec un hachage</strong> au lieu d'un chiffrement, il faut envoyer l'horodatage en clair à côté de <code>H(K | horodatage)</code> : l'attaque par dictionnaire redevient possible.</li>
+    </ul>
+  </div>
+  <div class="lab" id="lab-ts">
+    <div class="lab-title">Laboratoire — fenêtre d'acceptation d'une estampille</div>
+    <p class="lab-desc">Bob accepte une estampille si elle diffère de son horloge de moins de 5 minutes (valeur par défaut de Kerberos) et s'il ne l'a pas déjà vue.</p>
+    <div class="row">
+      <div class="field"><label for="ts-skew">Décalage de l'horloge d'Alice : <span id="ts-skew-v"></span></label><input type="range" id="ts-skew" min="-600" max="600" step="10" value="40"></div>
+      <div class="field"><label for="ts-delay">Rejeu par l'attaquant après : <span id="ts-delay-v"></span></label><input type="range" id="ts-delay" min="0" max="900" step="10" value="120"></div>
+      <label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="ts-cache" checked> Bob garde un cache des estampilles vues</label>
+    </div>
+    <div class="out" id="ts-out"></div>
+  </div>
+
+  <h3 id="simple-pk">Avec une clé publique</h3>
+  <div class="prose">
+    <p>Bob envoie R, Alice le <strong>signe</strong> avec sa clé privée, Bob vérifie avec la clé publique d'Alice. Avantage : la base du serveur ne contient que des clés publiques (il suffit de la protéger en écriture).</p>
+    <p><strong>Vulnérabilité :</strong> un intrus qui se fait passer pour Bob choisit « R » et obtient la signature d'Alice sur un message de son choix, réutilisable ailleurs (par exemple un R qui est en réalité l'empreinte d'un contrat). Dans la variante où Bob envoie {R}<sub>Alice</sub> et Alice renvoie R, l'intrus fait déchiffrer par Alice un message intercepté dans un autre contexte. Règle : <strong>ne jamais signer ou déchiffrer aveuglément</strong> une donnée choisie par l'autre ; utiliser des clés différentes pour l'authentification et le chiffrement.</p>
+  </div>
+
+  <h2 id="mutuelle">Authentification mutuelle</h2>
+  <p class="prose">Chacun doit prouver son identité à l'autre. Avec une clé partagée, on exécute le défi-réponse dans les deux sens (5 messages). Celui qui prend l'initiative s'authentifie en premier.</p>
+  <div id="seq-mut5"></div>
+  <p class="prose">Pour gagner des messages, on est tenté de regrouper : Alice envoie son défi R2 tout de suite, Bob répond f(K, R2) avec son propre défi R1. Ce protocole semble une simple optimisation… mais il a une faille fondamentale.</p>
+  <h3 id="reflexion">L'attaque par réflexion</h3>
+  <div id="seq-refl"></div>
+  <div class="callout danger"><strong>Pourquoi ça marche</strong>Bob calcule f(K, R) pour n'importe qui, <strong>avant</strong> que l'autre partie se soit authentifiée. Trudy utilise Bob comme « oracle » pour obtenir la réponse à son propre défi.</div>
+  <div class="callout key"><strong>Contre-mesures</strong><ul class="small"><li>Clés différentes dans chaque sens (dérivées de K, par exemple K et K + 1).</li><li>Défis de types différents : Alice calcule f(K, Alice | R), Bob calcule f(K, Bob | R). La réponse de Bob ne peut plus servir à Trudy.</li><li>Faire s'authentifier l'initiateur en premier. Le protocole reste toutefois exposé au dictionnaire puisque Bob répond à un défi avant d'avoir authentifié Alice.</li></ul></div>
+
+  <h3 id="mutuelle-pk">Avec une clé publique</h3>
+  <p class="prose">Alice envoie {R2}<sub>Bob</sub>, Bob répond R2 et {R1}<sub>Alice</sub>, Alice répond R1. La dissymétrie des clés empêche la réflexion : la réponse de Bob ne peut pas servir à se faire passer pour lui. Restent deux questions : stocker de façon sûre la clé publique de l'autre et sa propre clé privée (c'est le rôle d'une <strong>PKI</strong>), et le fait que Bob déchiffre un message choisi par Alice.</p>
+
+  <h3 id="needham-schroeder">Needham-Schroeder à clé publique et l'attaque de Lowe</h3>
+  <p class="prose">Le protocole (1978) : A envoie {N<sub>A</sub>, A}<sub>B</sub> ; B répond {N<sub>A</sub>, N<sub>B</sub>}<sub>A</sub> ; A confirme {N<sub>B</sub>}<sub>B</sub>. Les deux nonces deviennent un secret partagé. Il a été jugé sûr pendant 17 ans, jusqu'à l'attaque de Gavin Lowe (1995).</p>
+  <div id="seq-ns"></div>
+  <div class="callout key"><strong>Correction de Lowe</strong>B ajoute son identité dans sa réponse : <code>{N<sub>A</sub>, N<sub>B</sub>, B}<sub>A</sub></code>. A, qui croyait parler à C, voit le nom B et abandonne. Morale : chaque message doit dire explicitement <strong>qui</strong> l'a produit et <strong>pour qui</strong>.</div>
+
+  <h3 id="mutuelle-ts">Avec des estampilles</h3>
+  <p class="prose">Alice envoie f(K, t) ; Bob répond f(K, t + 1). Deux messages suffisent, c'est le principe retenu par Kerberos. Bob doit mémoriser les valeurs t et t + 1 déjà vues pendant la fenêtre de validité pour bloquer le rejeu.</p>
+
+  <h2 id="session">Les clés de session</h2>
+  <div class="prose">
+    <p>S'authentifier au début ne suffit pas : un attaquant pourrait détourner la connexion juste après (vol de jeton, de cookie, détournement TCP). On dérive donc une <strong>clé de session</strong> qui protège toute la suite de l'échange.</p>
+    <ul>
+      <li><strong>Après une authentification par clé partagée</strong> : la clé dépend du secret K et du défi R, différent à chaque session : par exemple <code>(K + 1){R}</code> ou <code>K{R + 1}</code>.</li>
+      <li><strong>Après une authentification par clé publique</strong> : Alice choisit S, le chiffre avec la clé publique de Bob et signe le résultat. Problème : un attaquant qui enregistre tout et vole un jour la clé privée de Bob déchiffre tout le passé.</li>
+      <li><strong>Contre-mesure</strong> : Alice envoie {S1}<sub>Bob</sub>, Bob envoie {S2}<sub>Alice</sub>, la clé de session est <code>S1 ⊕ S2</code> : il faudrait compromettre Alice <em>et</em> Bob. Mieux encore : un échange Diffie-Hellman éphémère (ECDHE, module 04).</li>
+    </ul>
+  </div>
+  <div class="callout warn"><strong>Le passage à l'échelle</strong>Avec m utilisateurs et n services, il faudrait m × n clés partagées. D'où l'idée d'un <strong>tiers de confiance</strong> qui partage une clé avec chacun : le KDC.</div>
+
+  <h2 id="kdc">Le centre de distribution de clés (KDC)</h2>
+  <div class="prose">
+    <p>Chaque utilisateur partage une seule clé avec le KDC. Quand Alice veut parler à Bob, le KDC fabrique une clé de session K<sub>AB</sub> et la lui remet, avec un <strong>ticket</strong> pour Bob : <code>K<sub>B</sub>{A, K<sub>AB</sub>}</code>. Alice ne peut pas lire le ticket ; Bob, si.</p>
+    <p>Risque de base : un attaquant qui usurpe le KDC rejoue une ancienne réponse. D'où l'ajout de nonces : c'est le protocole de <strong>Needham-Schroeder symétrique</strong>.</p>
+  </div>
+  <div id="seq-nss"></div>
+  <div class="callout danger"><strong>Faille grave (Denning-Sacco)</strong>Si une ancienne clé K<sub>AB</sub> est un jour compromise, l'attaquant rejoue l'ancien ticket (message 3) et s'authentifie auprès de Bob sans jamais repasser par le KDC : rien dans le ticket ne prouve qu'il est récent. Correction : Bob fournit d'abord un nonce N<sub>B</sub> qui est placé dans le ticket (Needham-Schroeder étendu), ou bien on utilise des estampilles et une durée de vie : c'est Kerberos.</div>
+
+  <h2 id="kerberos">Kerberos</h2>
+  <div class="prose">
+    <p>Kerberos (MIT, utilisé par Active Directory) repose sur un KDC divisé en deux services : l'<strong>AS</strong> (Authentication Service) qui authentifie l'utilisateur une fois, et le <strong>TGS</strong> (Ticket Granting Service) qui distribue les tickets d'accès aux services. L'utilisateur saisit son mot de passe une seule fois pour plusieurs heures : c'est l'authentification unique (SSO).</p>
+  </div>
+  <div id="seq-krb"></div>
+  <div class="grid c2">
+    <div class="card"><h4>Le TGT</h4><p class="small mono">TGT = K<sub>tgs</sub>{date d'expiration, id utilisateur, K<sub>session TGS</sub>}</p><p class="small">Chiffré avec la clé du TGS : l'utilisateur le transporte sans pouvoir le lire ni le modifier.</p></div>
+    <div class="card"><h4>Le ticket de service</h4><p class="small mono">Ticket = K<sub>service</sub>{K<sub>session</sub>, id utilisateur, date d'expiration}</p><p class="small">Chiffré avec la clé du service : seul le service visé peut l'ouvrir.</p></div>
+  </div>
+  <div class="callout warn"><strong>Points d'attention</strong><ul class="small"><li>Horloges synchronisées (NTP) indispensables : tolérance de 5 minutes par défaut.</li><li>Le KDC est un point unique de défaillance et une cible de choix (sa base contient toutes les clés).</li><li>Attaques connues en test d'intrusion : <em>Kerberoasting</em> (casser hors ligne un ticket de service chiffré avec le mot de passe d'un compte de service), <em>golden ticket</em> (forger des TGT avec la clé du compte krbtgt), <em>pass-the-ticket</em>.</li></ul></div>
+
+  <h2 id="bitcoin">Bitcoin : signatures et preuve de travail</h2>
+  <div class="prose">
+    <p>Bitcoin combine deux briques de ce cours. Chaque transaction est <strong>signée en ECDSA</strong> sur la courbe secp256k1 : posséder des bitcoins, c'est posséder une clé privée. Les blocs sont chaînés par <strong>SHA-256</strong> : chaque bloc contient l'empreinte du précédent. Pour ajouter un bloc, un mineur doit trouver un nombre (<em>nonce</em>) tel que l'empreinte du bloc commence par un certain nombre de zéros : c'est la <strong>preuve de travail</strong>. Modifier un ancien bloc obligerait à refaire le travail de tous les blocs suivants.</p>
+  </div>
+  <div class="lab" id="lab-chain">
+    <div class="lab-title">Laboratoire — une mini-blockchain</div>
+    <p class="lab-desc">Difficulté : l'empreinte SHA-256 doit commencer par le nombre de zéros hexadécimaux choisi. Minez les blocs, puis modifiez les données du bloc 1.</p>
+    <div class="row"><div class="field narrow"><label for="bc-diff">Zéros requis</label><select id="bc-diff"><option>2</option><option selected>3</option><option>4</option><option>5</option></select></div><button class="ghost" id="bc-all">Miner toute la chaîne</button></div>
+    <div id="bc-blocks" class="grid c3"></div>
+  </div>
+
+  <h2 id="quiz">Testez-vous</h2>
+  <div id="quiz-box"></div>
+</main>
+</div>
+<script src="assets/js/app.js?v=1"></script>
+<script src="assets/js/lib/hash.js?v=1"></script>
+<script src="assets/js/pages/authentification.js?v=1"></script>
+</body>
+</html>

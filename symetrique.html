@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chiffrement symétrique — DES, modes, AES | CryptoLab</title>
+<meta name="description" content="Chiffrement par bloc et par flot, schéma de Feistel, DES tour par tour, modes ECB/CBC/CFB/CTR, attaque par le milieu, 3DES et AES, avec outils interactifs.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/style.css?v=1">
+</head>
+<body>
+<div class="layout">
+<aside class="toc"></aside>
+<main>
+  <div class="page-head"><span class="kicker">Module 01</span>
+    <h1>Chiffrement symétrique</h1>
+    <p class="lead">Une seule clé, connue de l'émetteur et du destinataire, sert à chiffrer et à déchiffrer. C'est la famille la plus rapide : elle chiffre toutes les données de vos connexions HTTPS, de vos disques et de vos réseaux Wi-Fi.</p>
+  </div>
+
+  <h2 id="principe">Le principe</h2>
+  <div class="prose">
+    <p>Alice et Bob partagent une clé secrète <code>K</code>. Alice calcule <code>C = E<sub>K</sub>(M)</code> et envoie <code>C</code>. Bob calcule <code>M = D<sub>K</sub>(C)</code>. Quelqu'un qui intercepte <code>C</code> sans connaître <code>K</code> ne peut rien en tirer.</p>
+    <p>Deux facteurs déterminent la sécurité :</p>
+    <ul>
+      <li><strong>La taille de l'espace des clés</strong> : avec une clé de <em>n</em> bits, un attaquant doit essayer jusqu'à 2<sup>n</sup> clés (force brute). 56 bits (DES) se cassent aujourd'hui ; 128 bits (AES) sont hors de portée.</li>
+      <li><strong>La qualité de l'algorithme</strong> : il ne doit exister aucun raccourci plus rapide que la force brute.</li>
+    </ul>
+  </div>
+  <div class="callout key"><strong>À retenir</strong>Le chiffrement symétrique garantit la <strong>confidentialité</strong>. Son point faible n'est pas mathématique mais logistique : il faut transmettre la clé par un <strong>canal sûr</strong>. Ce problème sera résolu par Diffie-Hellman (module 04) et RSA (module 02).</div>
+
+  <h2 id="bloc-flot">Chiffrement par bloc ou par flot</h2>
+  <div class="grid c2">
+    <div class="card"><h4>Par bloc</h4><p class="small">Le message est découpé en blocs de taille fixe <em>b</em> (64 bits pour DES, 128 bits pour AES) chiffrés un par un. Utilisé dans les applications Internet.</p><p class="small muted">DES, 3DES, IDEA, RC2, RC5, Blowfish, AES</p></div>
+    <div class="card"><h4>Par flot</h4><p class="small">Un générateur produit une suite pseudo-aléatoire (le <em>flot de clé</em>) combinée bit à bit ou octet par octet au message par un XOR. Très léger : idéal pour le matériel et les appareils à faible capacité.</p><p class="small muted">RC4, ChaCha20, A5/1 (GSM)</p></div>
+  </div>
+
+  <h3 id="xor">Le XOR, brique de base</h3>
+  <p class="prose">Le OU exclusif (⊕) vaut 1 si les deux bits sont différents. Sa propriété magique : <code>(M ⊕ K) ⊕ K = M</code>. Appliquer deux fois la même clé rend le message d'origine : c'est pour cela que chiffrer et déchiffrer sont la même opération dans un chiffrement par flot.</p>
+  <div class="table-wrap" style="max-width:320px"><table><tr><th>a</th><th>b</th><th>a ⊕ b</th></tr><tr><td>0</td><td>0</td><td>0</td></tr><tr><td>0</td><td>1</td><td>1</td></tr><tr><td>1</td><td>0</td><td>1</td></tr><tr><td>1</td><td>1</td><td>0</td></tr></table></div>
+
+  <div class="lab" id="lab-rc4">
+    <div class="lab-title">Laboratoire — chiffrement par flot avec RC4</div>
+    <p class="lab-desc">RC4 (Rivest Cipher 4) produit un flot de clé à partir de votre clé ; chaque octet du message est XORé avec un octet du flot.</p>
+    <div class="row">
+      <div class="field wide"><label for="rc4-msg">Message</label><input type="text" id="rc4-msg" value="Attaque à l'aube"></div>
+      <div class="field"><label for="rc4-key">Clé</label><input type="text" id="rc4-key" value="secret"></div>
+      <button id="rc4-go">Chiffrer</button>
+    </div>
+    <div class="out" id="rc4-out"></div>
+    <div class="callout danger small"><strong>Ne jamais réutiliser un flot de clé</strong>Si deux messages sont chiffrés avec la même clé (donc le même flot), alors <code>C1 ⊕ C2 = M1 ⊕ M2</code> : le flot disparaît et l'attaquant obtient le XOR des deux clairs. RC4 est aujourd'hui interdit dans TLS à cause de biais dans son flot.</div>
+    <div class="row">
+      <div class="field wide"><label for="rc4-msg2">Second message chiffré avec la même clé</label><input type="text" id="rc4-msg2" value="Retraite à midi!"></div>
+      <button class="ghost" id="rc4-reuse">Calculer C1 ⊕ C2</button>
+    </div>
+    <div class="out" id="rc4-out2"></div>
+  </div>
+
+  <h2 id="conception">Comment on conçoit un chiffrement par bloc</h2>
+  <div class="prose">
+    <p>Les algorithmes modernes sont <strong>itératifs</strong> : une même fonction de <em>tour</em> est appliquée <em>t</em> fois au bloc. À chaque tour, on utilise une <strong>sous-clé</strong> (clé de tour) différente, dérivée de la clé secrète par un algorithme de <em>cadencement de clé</em>.</p>
+    <p>Chaque tour n'utilise que des opérations simples et rapides : XOR, additions, permutations de bits, tables de substitution (S-box), expansions. Leur répétition produit deux effets décrits par Shannon :</p>
+    <ul>
+      <li><strong>Confusion</strong> : la relation entre la clé et le chiffré est la plus complexe possible (rôle des S-box, non linéaires).</li>
+      <li><strong>Diffusion</strong> : chaque bit du clair influence beaucoup de bits du chiffré (rôle des permutations et des mélanges).</li>
+    </ul>
+  </div>
+
+  <h2 id="feistel">Le schéma de Feistel</h2>
+  <div class="prose">
+    <p><strong>Le problème :</strong> pour pouvoir déchiffrer, la transformation doit être <em>bijective</em> (inversible). Or construire une fonction à la fois aléatoire et inversible est difficile.</p>
+    <p><strong>L'idée de Feistel :</strong> on coupe le bloc de 2n bits en deux moitiés, gauche <code>L</code> et droite <code>R</code>, et on applique à chaque tour :</p>
+  </div>
+  <pre>L<sub>i</sub> = R<sub>i−1</sub>
+R<sub>i</sub> = L<sub>i−1</sub> ⊕ f(R<sub>i−1</sub>, K<sub>i</sub>)</pre>
+  <div class="grid c2">
+    <div class="svg-box"><svg viewBox="0 0 300 220" width="100%" role="img" aria-label="Un tour de Feistel">
+      <rect x="30" y="10" width="90" height="30" rx="6" fill="var(--panel-2)" stroke="var(--accent)"/><text x="75" y="30" text-anchor="middle" fill="var(--text)" font-size="13">L<tspan font-size="9" dy="3">i−1</tspan></text>
+      <rect x="180" y="10" width="90" height="30" rx="6" fill="var(--panel-2)" stroke="var(--accent)"/><text x="225" y="30" text-anchor="middle" fill="var(--text)" font-size="13">R<tspan font-size="9" dy="3">i−1</tspan></text>
+      <rect x="125" y="80" width="50" height="30" rx="6" fill="var(--accent)"/><text x="150" y="100" text-anchor="middle" fill="var(--accent-ink)" font-weight="700" font-size="14">f</text>
+      <text x="150" y="70" text-anchor="middle" fill="var(--warn)" font-size="12">K<tspan font-size="9" dy="3">i</tspan></text>
+      <circle cx="75" cy="95" r="12" fill="none" stroke="var(--text)"/><text x="75" y="100" text-anchor="middle" fill="var(--text)" font-size="16">⊕</text>
+      <path d="M225 40 V95 H175" fill="none" stroke="var(--muted)" stroke-width="1.6"/><path d="M125 95 H88" fill="none" stroke="var(--muted)" stroke-width="1.6" marker-end="url(#fa)"/>
+      <path d="M75 40 V83" fill="none" stroke="var(--muted)" stroke-width="1.6"/>
+      <path d="M75 107 L225 170" fill="none" stroke="var(--muted)" stroke-width="1.6"/><path d="M225 95 V120 L75 170" fill="none" stroke="var(--muted)" stroke-width="1.6"/>
+      <rect x="30" y="172" width="90" height="30" rx="6" fill="var(--panel-2)" stroke="var(--accent)"/><text x="75" y="192" text-anchor="middle" fill="var(--text)" font-size="13">L<tspan font-size="9" dy="3">i</tspan> = R<tspan font-size="9" dy="3">i−1</tspan></text>
+      <rect x="180" y="172" width="90" height="30" rx="6" fill="var(--panel-2)" stroke="var(--accent)"/><text x="225" y="192" text-anchor="middle" fill="var(--text)" font-size="13">R<tspan font-size="9" dy="3">i</tspan></text>
+      <defs><marker id="fa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10z" fill="var(--muted)"/></marker></defs>
+    </svg></div>
+    <div class="callout key" style="margin:0"><strong>Pourquoi c'est génial</strong>
+      <ul class="small">
+        <li>La structure est <strong>toujours inversible</strong>, même si <code>f</code> ne l'est pas : connaissant L<sub>i</sub> et R<sub>i</sub>, on retrouve R<sub>i−1</sub> = L<sub>i</sub> puis L<sub>i−1</sub> = R<sub>i</sub> ⊕ f(L<sub>i</sub>, K<sub>i</sub>).</li>
+        <li>Pour <strong>déchiffrer</strong>, on applique exactement le même circuit en utilisant les sous-clés dans l'<strong>ordre inverse</strong>.</li>
+        <li>Chiffrement et déchiffrement sont structurellement identiques : un seul circuit matériel suffit.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="lab" id="lab-feistel">
+    <div class="lab-title">Laboratoire — un mini-Feistel sur 16 bits</div>
+    <p class="lab-desc">Bloc de 2 caractères (2 × 8 bits), 4 tours, clé de 8 bits. La fonction f(R, K) = S(R ⊕ K) utilise la S-box d'AES : elle n'a pas besoin d'être inversible.</p>
+    <div class="row">
+      <div class="field narrow"><label for="fe-msg">Bloc (2 car.)</label><input type="text" id="fe-msg" value="OK" maxlength="2"></div>
+      <div class="field narrow"><label for="fe-key">Clé (0–255)</label><input type="number" id="fe-key" value="173" min="0" max="255"></div>
+      <button id="fe-go">Chiffrer puis déchiffrer</button>
+    </div>
+    <div class="out" id="fe-out"></div>
+  </div>
+
+  <h2 id="des">DES — Data Encryption Standard</h2>
+  <div class="prose">
+    <p>Dérivé du chiffre <em>Lucifer</em> d'IBM et standardisé en 1977, DES chiffre des blocs de <strong>64 bits</strong> avec une clé de <strong>64 bits dont 56 utiles</strong> (8 bits de parité). C'est un schéma de Feistel à <strong>16 tours</strong>.</p>
+    <p>Lors des concours « DES Challenge » de RSA Security, la machine spécialisée <em>Deep Crack</em> de l'EFF, associée au réseau distributed.net, a retrouvé une clé par force brute en <strong>22 h 15 min</strong> (janvier 1999) : 56 bits ne suffisent plus. DES reste pourtant l'exemple idéal pour comprendre un chiffrement par bloc.</p>
+  </div>
+  <h3 id="des-etapes">Les étapes de DES</h3>
+  <ol class="prose">
+    <li><strong>Permutation initiale (IP)</strong> : les 64 bits sont réordonnés selon une table fixe. Le 58<sup>e</sup> bit passe en 1<sup>re</sup> position, le 50<sup>e</sup> en 2<sup>e</sup>, etc.</li>
+    <li><strong>Découpage</strong> en deux moitiés de 32 bits : G<sub>0</sub> (gauche) et D<sub>0</sub> (droite).</li>
+    <li><strong>16 tours</strong> : G<sub>n</sub> = D<sub>n−1</sub> et D<sub>n</sub> = G<sub>n−1</sub> ⊕ f(D<sub>n−1</sub>, K<sub>n</sub>). La fonction f fait :
+      <ul>
+        <li><strong>Expansion E</strong> : 32 → 48 bits (16 bits sont dupliqués) pour avoir la taille de la sous-clé ;</li>
+        <li><strong>XOR</strong> avec la sous-clé K<sub>n</sub> de 48 bits ;</li>
+        <li><strong>Substitution</strong> : les 48 bits forment 8 groupes de 6 bits, chacun passe dans sa S-box S<sub>1</sub>…S<sub>8</sub> qui rend 4 bits (48 → 32 bits). C'est la seule étape non linéaire, le cœur de la sécurité ;</li>
+        <li><strong>Permutation P</strong> des 32 bits obtenus.</li>
+      </ul></li>
+    <li><strong>Échange final</strong> des deux moitiés puis <strong>permutation initiale inverse</strong> (IP<sup>−1</sup>) : on obtient le chiffré de 64 bits.</li>
+  </ol>
+
+  <h3 id="sbox">Lire une S-box</h3>
+  <p class="prose">Une S-box reçoit 6 bits <code>b1 b2 b3 b4 b5 b6</code>. Les bits extrêmes <code>b1 b6</code> donnent le <strong>numéro de ligne</strong> (0 à 3), les 4 bits du milieu <code>b2…b5</code> le <strong>numéro de colonne</strong> (0 à 15). La case lue est la sortie sur 4 bits. Exemple du cours : avec S<sub>1</sub> et l'entrée <code>101110</code>, ligne <code>10</code> = 2, colonne <code>0111</code> = 7, sortie 11 = <code>1011</code>.</p>
+  <div class="lab" id="lab-sbox">
+    <div class="lab-title">Laboratoire — explorateur de S-box</div>
+    <div class="row">
+      <div class="field narrow"><label for="sb-n">S-box</label><select id="sb-n"></select></div>
+      <div class="field narrow"><label for="sb-in">Entrée (6 bits)</label><input type="text" id="sb-in" value="101110" maxlength="6"></div>
+    </div>
+    <div id="sb-table" class="table-wrap"></div>
+    <div class="out" id="sb-out"></div>
+  </div>
+
+  <h3 id="des-cles">Le cadencement de clé</h3>
+  <div class="prose">
+    <p>L'algorithme étant public, toute la sécurité repose sur la clé. Il faut en tirer 16 sous-clés de 48 bits :</p>
+    <ol>
+      <li>Les 8 bits de parité sont retirés et les 56 bits restants sont réordonnés par la table <strong>CP-1</strong> (PC-1).</li>
+      <li>Le résultat est coupé en deux registres de 28 bits, C et D.</li>
+      <li>À chaque tour, C et D subissent un <strong>décalage circulaire à gauche</strong> de 1 bit (tours 1, 2, 9, 16) ou 2 bits (les autres).</li>
+      <li>C et D sont recollés (56 bits) puis la table <strong>CP-2</strong> (PC-2) en sélectionne 48 : c'est la sous-clé K<sub>i</sub>.</li>
+    </ol>
+  </div>
+
+  <div class="lab" id="lab-des">
+    <div class="lab-title">Laboratoire — DES pas à pas</div>
+    <p class="lab-desc">Valeurs par défaut : l'exercice du cours (M = FEDCBA9876543210, K = 9876543210FEDCBA). Parcourez chaque étape du premier tour, puis le tableau des 16 tours.</p>
+    <div class="row">
+      <div class="field"><label for="des-m">Message (16 hex)</label><input type="text" id="des-m" value="FEDCBA9876543210" maxlength="16"></div>
+      <div class="field"><label for="des-k">Clé (16 hex)</label><input type="text" id="des-k" value="9876543210FEDCBA" maxlength="16"></div>
+      <div class="field narrow"><label for="des-dir">Sens</label><select id="des-dir"><option value="e">Chiffrer</option><option value="d">Déchiffrer</option></select></div>
+      <button id="des-go">Lancer</button>
+    </div>
+    <div id="des-steps"></div>
+  </div>
+  <div class="callout example"><strong>Exercice du cours : entrée de S4 au premier tour</strong>Avec M = FEDCBA9876543210 et K = 9876543210FEDCBA, les bits 19 à 24 de E(D<sub>0</sub>) ⊕ K<sub>1</sub> entrent dans S4. Le laboratoire confirme la réponse : <code>010101</code> (étape « S-box », 4<sup>e</sup> ligne du tableau).</div>
+
+  <h2 id="modes">Les modes opératoires</h2>
+  <p class="prose">DES chiffre 64 bits, AES 128 bits. Pour un message plus long, on enchaîne l'algorithme selon un <strong>mode opératoire</strong>. Le choix du mode change radicalement la sécurité.</p>
+  <div class="grid c2">
+    <div class="card"><h4>ECB — Electronic Code Book</h4><p class="small"><code>C<sub>i</sub> = E<sub>K</sub>(M<sub>i</sub>)</code><br>Chaque bloc est chiffré indépendamment, comme dans un « catalogue de codes ».</p><p class="small"><span class="pill bad">Faible</span> Deux blocs clairs identiques donnent deux blocs chiffrés identiques : les motifs restent visibles. Un attaquant peut aussi supprimer, dupliquer ou échanger des blocs sans être détecté.</p></div>
+    <div class="card"><h4>CBC — Cipher Block Chaining</h4><p class="small"><code>C<sub>i</sub> = E<sub>K</sub>(M<sub>i</sub> ⊕ C<sub>i−1</sub>)</code>, avec <code>C<sub>0</sub> = IV</code><br>Chaque bloc est mélangé au chiffré précédent. Il faut un <strong>vecteur d'initialisation</strong> (IV) aléatoire.</p><p class="small"><span class="pill good">Masque les motifs</span> <span class="pill warn">Séquentiel</span> Le chiffrement ne peut pas être parallélisé.</p></div>
+    <div class="card"><h4>CFB — Cipher Feedback</h4><p class="small"><code>C<sub>i</sub> = M<sub>i</sub> ⊕ E<sub>K</sub>(C<sub>i−1</sub>)</code><br>Transforme le chiffrement par bloc en chiffrement par flot : E<sub>K</sub> ne sert qu'à produire le flot de clé.</p><p class="small"><span class="pill good">Données au fil de l'eau</span> <span class="pill warn">Non parallélisable</span> Une erreur de transmission se propage sur plusieurs blocs.</p></div>
+    <div class="card"><h4>CTR — Counter</h4><p class="small"><code>C<sub>i</sub> = M<sub>i</sub> ⊕ E<sub>K</sub>(IV + i)</code><br>On chiffre un compteur pour produire le flot.</p><p class="small"><span class="pill good">Parallélisable</span> <span class="pill good">Pas de propagation d'erreur</span> Base du mode AES-GCM utilisé par TLS.</p></div>
+  </div>
+
+  <div class="lab" id="lab-ecb">
+    <div class="lab-title">Laboratoire — pourquoi ECB fuit l'information</div>
+    <p class="lab-desc">L'image de gauche est chiffrée avec AES-128 : chaque groupe de 16 pixels forme un bloc. En ECB, les blocs identiques (fond uni) donnent des blocs chiffrés identiques et la forme reste lisible. En CBC, tout devient bruit.</p>
+    <div class="row">
+      <div class="field"><label for="ecb-text">Texte dessiné</label><input type="text" id="ecb-text" value="SECRET" maxlength="8"></div>
+      <button id="ecb-go">Chiffrer l'image</button>
+    </div>
+    <div class="grid c3" style="margin-top:10px">
+      <figure style="margin:0"><canvas id="ecb-src" width="320" height="80" style="width:100%;image-rendering:pixelated;border-radius:8px"></canvas><figcaption class="small muted">Original</figcaption></figure>
+      <figure style="margin:0"><canvas id="ecb-ecb" width="320" height="80" style="width:100%;image-rendering:pixelated;border-radius:8px"></canvas><figcaption class="small muted">AES-ECB</figcaption></figure>
+      <figure style="margin:0"><canvas id="ecb-cbc" width="320" height="80" style="width:100%;image-rendering:pixelated;border-radius:8px"></canvas><figcaption class="small muted">AES-CBC</figcaption></figure>
+    </div>
+  </div>
+
+  <div class="lab" id="lab-modes">
+    <div class="lab-title">Laboratoire — comparer les modes sur un texte</div>
+    <p class="lab-desc">Le message est découpé en blocs de 8 octets et chiffré avec DES. Les blocs chiffrés identiques sont colorés de la même façon.</p>
+    <div class="row">
+      <div class="field wide"><label for="md-msg">Message</label><input type="text" id="md-msg" value="BONJOUR!BONJOUR!BONJOUR!FIN....."></div>
+      <div class="field"><label for="md-key">Clé DES (hex)</label><input type="text" id="md-key" value="133457799BBCDFF1"></div>
+      <div class="field"><label for="md-iv">IV (hex)</label><input type="text" id="md-iv" value="0123456789ABCDEF"></div>
+      <button id="md-go">Chiffrer</button>
+    </div>
+    <div id="md-out"></div>
+  </div>
+
+  <h2 id="double-des">Double DES et attaque par le milieu</h2>
+  <div class="prose">
+    <p>Pour allonger la clé, on pourrait chiffrer deux fois : <code>C = E<sub>K2</sub>(E<sub>K1</sub>(M))</code>, soit 112 bits de clé. On espère qu'un attaquant devra essayer 2<sup>112</sup> couples. C'est faux.</p>
+    <p><strong>L'attaque par le milieu</strong> (meet-in-the-middle) échange du temps contre de la mémoire. Avec un couple connu (M, C) :</p>
+    <ol>
+      <li>On chiffre M avec les 2<sup>56</sup> clés K1 possibles et on stocke tous les résultats <code>X = E<sub>K1</sub>(M)</code> dans une table.</li>
+      <li>On déchiffre C avec les 2<sup>56</sup> clés K2 possibles : <code>Y = D<sub>K2</sub>(C)</code>.</li>
+      <li>Chaque fois que Y figure dans la table, (K1, K2) est un candidat. Un second couple (M', C') élimine les faux positifs.</li>
+    </ol>
+    <p>Coût : environ 2 × 2<sup>56</sup> opérations et 2<sup>56</sup> valeurs en mémoire. Le double DES n'est donc <strong>pas plus sûr que DES</strong>.</p>
+  </div>
+  <div class="lab" id="lab-mitm">
+    <div class="lab-title">Laboratoire — attaque par le milieu sur un mini-chiffre</div>
+    <p class="lab-desc">Le mini-Feistel ci-dessus (clé de 8 bits) est appliqué deux fois. Clé totale : 16 bits, soit 65 536 couples. Comparez la force brute et l'attaque par le milieu.</p>
+    <div class="row">
+      <div class="field narrow"><label for="mi-k1">K1 secrète</label><input type="number" id="mi-k1" value="91" min="0" max="255"></div>
+      <div class="field narrow"><label for="mi-k2">K2 secrète</label><input type="number" id="mi-k2" value="200" min="0" max="255"></div>
+      <button id="mi-go">Attaquer</button>
+    </div>
+    <div class="out" id="mi-out"></div>
+  </div>
+
+  <h2 id="3des">Triple DES (3DES)</h2>
+  <div class="prose">
+    <p>On applique DES trois fois, généralement en mode <strong>EDE</strong> (Encrypt-Decrypt-Encrypt) : <code>C = E<sub>K3</sub>(D<sub>K2</sub>(E<sub>K1</sub>(M)))</code>.</p>
+    <ul>
+      <li>Avec 2 clés (K1 = K3) : <code>des-ede-cbc</code> ; avec 3 clés : <code>des-ede3-cbc</code> (noms OpenSSL, en mode CBC).</li>
+      <li>L'attaque par le milieu ramène la sécurité de 3 clés de 168 à environ 112 bits.</li>
+      <li>Le « D » du milieu assure la compatibilité : si K1 = K2 = K3, 3DES redonne exactement DES simple.</li>
+    </ul>
+  </div>
+  <div class="lab" id="lab-3des">
+    <div class="lab-title">Laboratoire — 3DES EDE</div>
+    <div class="row">
+      <div class="field"><label for="t-m">Bloc (hex)</label><input type="text" id="t-m" value="0123456789ABCDEF"></div>
+      <div class="field"><label for="t-k1">K1</label><input type="text" id="t-k1" value="133457799BBCDFF1"></div>
+      <div class="field"><label for="t-k2">K2</label><input type="text" id="t-k2" value="0E329232EA6D0D73"></div>
+      <div class="field"><label for="t-k3">K3</label><input type="text" id="t-k3" value="133457799BBCDFF1"></div>
+      <button id="t-go">Calculer</button>
+    </div>
+    <div class="out" id="t-out"></div>
+  </div>
+
+  <h2 id="aes">AES — Advanced Encryption Standard</h2>
+  <div class="prose">
+    <p>Choisi en 2000 pour remplacer DES (algorithme <em>Rijndael</em>), AES est aujourd'hui le chiffrement symétrique de référence.</p>
+  </div>
+  <div class="table-wrap" style="max-width:520px"><table>
+    <tr><th>Taille de clé</th><th>Nombre de tours</th></tr>
+    <tr><td>128 bits</td><td>10</td></tr><tr><td>192 bits</td><td>12</td></tr><tr><td>256 bits</td><td>14</td></tr>
+  </table></div>
+  <div class="prose">
+    <p>Le bloc fait toujours <strong>128 bits</strong>, vu comme une matrice 4 × 4 d'octets (l'<em>état</em>). AES n'utilise <strong>pas</strong> Feistel mais un <strong>réseau de substitution-permutation (SPN)</strong> : chaque opération s'applique au bloc entier, sans découpage gauche/droite. Chaque tour enchaîne :</p>
+    <ol>
+      <li><strong>SubBytes</strong> — chaque octet est remplacé via une S-box (inverse dans GF(2<sup>8</sup>) + transformation affine) : la confusion.</li>
+      <li><strong>ShiftRows</strong> — la ligne 2 est décalée d'une case vers la gauche, la ligne 3 de deux, la ligne 4 de trois.</li>
+      <li><strong>MixColumns</strong> — chaque colonne est multipliée par une matrice fixe dans GF(2<sup>8</sup>) : combinée à ShiftRows, c'est la diffusion. Absente du dernier tour.</li>
+      <li><strong>AddRoundKey</strong> — XOR de l'état avec la clé de tour.</li>
+    </ol>
+    <p>Un AddRoundKey initial précède le premier tour.</p>
+  </div>
+  <div class="lab" id="lab-aes">
+    <div class="lab-title">Laboratoire — AES pas à pas</div>
+    <p class="lab-desc">Valeurs par défaut : le vecteur de test officiel FIPS-197 (résultat attendu en AES-128 : 69c4e0d86a7b0430d8cdb78070b4c55a). Les cases modifiées par chaque opération sont surlignées.</p>
+    <div class="row">
+      <div class="field wide"><label for="aes-m">Bloc clair (32 hex)</label><input type="text" id="aes-m" value="00112233445566778899aabbccddeeff"></div>
+      <div class="field wide"><label for="aes-k">Clé (32, 48 ou 64 hex)</label><input type="text" id="aes-k" value="000102030405060708090a0b0c0d0e0f"></div>
+      <button id="aes-go">Lancer</button>
+    </div>
+    <div id="aes-steps"></div>
+  </div>
+
+  <h2 id="quiz">Testez-vous</h2>
+  <div id="quiz-box"></div>
+</main>
+</div>
+<script src="assets/js/app.js?v=1"></script>
+<script src="assets/js/lib/des.js?v=1"></script>
+<script src="assets/js/lib/aes.js?v=1"></script>
+<script src="assets/js/pages/symetrique.js?v=1"></script>
+</body>
+</html>

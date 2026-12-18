@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fonctions de hachage — Merkle-Damgård, MD5, SHA-2, éponge, SHA-3 | CryptoLab</title>
+<meta name="description" content="Propriétés des fonctions de hachage, construction de Merkle-Damgård, MD5, SHA-256, construction en éponge, Keccak et SHA-3, avec calculateur, effet avalanche et recherche de collisions.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/style.css?v=1">
+</head>
+<body>
+<div class="layout">
+<aside class="toc"></aside>
+<main>
+  <div class="page-head"><span class="kicker">Module 03</span>
+    <h1>Fonctions de hachage</h1>
+    <p class="lead">Une fonction de hachage transforme un message de n'importe quelle taille en une <strong>empreinte</strong> (condensé, <em>digest</em>) de taille fixe. C'est l'outil de l'intégrité : la moindre modification du message change complètement l'empreinte.</p>
+  </div>
+
+  <h2 id="definition">Qu'est-ce qu'une empreinte ?</h2>
+  <div class="prose">
+    <p><code>H(M)</code> se calcule vite, n'utilise aucune clé, et produit toujours la même sortie pour la même entrée. On l'utilise pour :</p>
+    <ul>
+      <li>vérifier l'<strong>intégrité</strong> d'un fichier téléchargé ;</li>
+      <li><strong>signer</strong> : on signe H(M) plutôt que M (module 05) ;</li>
+      <li>stocker des <strong>mots de passe</strong> (avec sel et fonction lente comme bcrypt ou Argon2) ;</li>
+      <li>construire des <strong>MAC</strong> (HMAC-SHA256), des blockchains, des preuves de travail.</li>
+    </ul>
+  </div>
+  <div class="callout key"><strong>Les collisions existent forcément</strong>L'espace des messages est infini, celui des empreintes est fini (2<sup>256</sup> pour SHA-256). Deux messages différents peuvent donc avoir la même empreinte. Une bonne fonction rend simplement ces collisions <strong>impossibles à trouver en pratique</strong>.</div>
+
+  <div class="lab" id="lab-hash">
+    <div class="lab-title">Laboratoire — calculateur d'empreintes</div>
+    <p class="lab-desc">Tapez un texte : toutes les empreintes sont recalculées en direct, avec des implémentations écrites pour ce site et vérifiées contre les valeurs de référence.</p>
+    <div class="field"><label for="h-in">Message</label><textarea id="h-in">Virez 14000 dh sur le compte No 221-50843</textarea></div>
+    <div class="out" id="h-out"></div>
+  </div>
+
+  <h2 id="proprietes">Les trois propriétés de sécurité</h2>
+  <div class="grid c3">
+    <div class="card"><h4>1. Résistance à la pré-image</h4><p class="small">Étant donnée une empreinte h, impossible de trouver un M tel que H(M) = h. La fonction est « à sens unique ».</p><p class="small muted">Coût d'attaque idéal : 2<sup>n</sup></p></div>
+    <div class="card"><h4>2. Résistance à la seconde pré-image</h4><p class="small">Étant donné M, impossible de trouver M' ≠ M avec H(M') = H(M). On ne peut pas falsifier un document précis.</p><p class="small muted">Coût d'attaque idéal : 2<sup>n</sup></p></div>
+    <div class="card"><h4>3. Résistance aux collisions</h4><p class="small">Impossible de trouver une paire quelconque M ≠ M' avec H(M) = H(M'). C'est la propriété la plus exigeante.</p><p class="small muted">Coût d'attaque idéal : 2<sup>n/2</sup> (paradoxe des anniversaires)</p></div>
+  </div>
+  <div class="callout example"><strong>Le paradoxe des anniversaires</strong>Dans une classe de 23 élèves, il y a plus d'une chance sur deux que deux élèves soient nés le même jour. De même, il suffit d'environ 2<sup>n/2</sup> empreintes pour trouver une collision : 2<sup>64</sup> pour MD5 (128 bits), d'où sa faiblesse, 2<sup>128</sup> pour SHA-256.</div>
+
+  <div class="lab" id="lab-coll">
+    <div class="lab-title">Laboratoire — trouver une collision sur une empreinte tronquée</div>
+    <p class="lab-desc">On ne garde que les <em>k</em> premiers bits de SHA-256 et on essaie des messages jusqu'à trouver deux empreintes identiques. Observez que le nombre d'essais suit environ 2<sup>k/2</sup>.</p>
+    <div class="row">
+      <div class="field narrow"><label for="c-bits">Bits gardés</label><select id="c-bits"><option>8</option><option>16</option><option selected>24</option><option>32</option><option>36</option></select></div>
+      <button id="c-go">Chercher une collision</button>
+    </div>
+    <div class="out" id="c-out"></div>
+  </div>
+
+  <h2 id="avalanche">L'effet avalanche</h2>
+  <p class="prose">Modifier <strong>un seul caractère</strong> (voire un seul bit) du message doit changer environ <strong>la moitié</strong> des bits de l'empreinte, de façon imprévisible. Sinon, un attaquant pourrait deviner comment ajuster un message pour obtenir l'empreinte voulue.</p>
+  <div class="lab" id="lab-aval">
+    <div class="lab-title">Laboratoire — effet avalanche</div>
+    <div class="row">
+      <div class="field wide"><label for="a-1">Message 1</label><input type="text" id="a-1" value="Virez 14000 dh sur le compte No 221-50843"></div>
+      <div class="field wide"><label for="a-2">Message 2</label><input type="text" id="a-2" value="Virez 24000 dh sur le compte No 221-50843"></div>
+      <div class="field narrow"><label for="a-alg">Fonction</label><select id="a-alg"><option value="md5">MD5</option><option value="sha1">SHA-1</option><option value="sha256" selected>SHA-256</option><option value="sha3_256">SHA3-256</option></select></div>
+    </div>
+    <div id="a-out"></div>
+  </div>
+
+  <h2 id="merkle-damgard">La construction de Merkle-Damgård</h2>
+  <div class="prose">
+    <p>C'est la méthode classique pour construire une fonction de hachage à partir d'une <strong>fonction de compression</strong> <code>f</code>, qui prend un état de taille fixe t<sub>2</sub> et un bloc de taille fixe t<sub>1</sub>, et rend un nouvel état de taille t<sub>2</sub>. Utilisée par <strong>MD5, SHA-1, SHA-256, SHA-512, RIPEMD</strong>.</p>
+    <ol>
+      <li><strong>Remplissage (padding)</strong> : on ajoute un bit <code>1</code>, puis des <code>0</code>, puis la <strong>longueur du message d'origine</strong>, pour atteindre un multiple de la taille de bloc.</li>
+      <li><strong>Initialisation</strong> : l'état part d'une valeur fixe, l'IV.</li>
+      <li><strong>Découpage</strong> du message rempli en blocs M<sub>1</sub>, …, M<sub>n</sub>.</li>
+      <li><strong>Itération</strong> : <code>H<sub>i</sub> = f(H<sub>i−1</sub>, M<sub>i</sub>)</code>, avec H<sub>0</sub> = IV.</li>
+      <li><strong>Empreinte</strong> : le dernier état H<sub>n</sub>.</li>
+    </ol>
+  </div>
+  <div class="svg-box"><svg viewBox="0 0 640 130" width="100%" role="img" aria-label="Chaîne de Merkle-Damgård">
+    <defs><marker id="ma" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10z" fill="var(--muted)"/></marker></defs>
+    <text x="30" y="84" fill="var(--warn)" font-size="14" font-weight="700">IV</text>
+    <g font-size="13" fill="var(--text)">
+      <rect x="90" y="62" width="60" height="36" rx="7" fill="var(--accent)"/><text x="120" y="85" text-anchor="middle" fill="var(--accent-ink)" font-weight="700">f</text>
+      <rect x="230" y="62" width="60" height="36" rx="7" fill="var(--accent)"/><text x="260" y="85" text-anchor="middle" fill="var(--accent-ink)" font-weight="700">f</text>
+      <rect x="440" y="62" width="60" height="36" rx="7" fill="var(--accent)"/><text x="470" y="85" text-anchor="middle" fill="var(--accent-ink)" font-weight="700">f</text>
+      <text x="120" y="22" text-anchor="middle">M₁</text><text x="260" y="22" text-anchor="middle">M₂</text><text x="470" y="22" text-anchor="middle">Mₙ</text>
+      <text x="365" y="84" text-anchor="middle" fill="var(--muted)">…</text>
+      <text x="590" y="84" text-anchor="middle" font-weight="700" fill="var(--good)">H(M)</text>
+      <text x="190" y="72" text-anchor="middle" fill="var(--muted)" font-size="11">H₁</text><text x="330" y="72" text-anchor="middle" fill="var(--muted)" font-size="11">H₂</text>
+    </g>
+    <g stroke="var(--muted)" stroke-width="1.6" fill="none" marker-end="url(#ma)">
+      <path d="M55 80 H88"/><path d="M150 80 H228"/><path d="M290 80 H340"/><path d="M390 80 H438"/><path d="M500 80 H555"/>
+      <path d="M120 30 V60"/><path d="M260 30 V60"/><path d="M470 30 V60"/>
+    </g>
+  </svg></div>
+  <div class="callout warn"><strong>Pourquoi ajouter la longueur ?</strong>Si l'on complétait simplement avec des zéros, « ABC », « ABC0 » et « ABC00 » deviendraient tous « ABC000 » après remplissage et auraient la même empreinte. Le bit <code>1</code> marque la fin du vrai message, et la longueur finale rend le remplissage sans ambiguïté. Théorème (admis) : si f résiste aux collisions, H aussi.</div>
+
+  <div class="lab" id="lab-md">
+    <div class="lab-title">Laboratoire — Merkle-Damgård à la main (exemple du cours)</div>
+    <p class="lab-desc">Blocs de 16 bits, IV = 0, longueur codée sur 8 bits, et une fonction de compression jouet : f(H, B) = (H + valeur des 8 derniers bits de B) mod 256. Avec « ABC », on doit obtenir 218.</p>
+    <div class="row">
+      <div class="field"><label for="md-in">Message</label><input type="text" id="md-in" value="ABC" maxlength="12"></div>
+      <button id="md-go">Hacher</button>
+    </div>
+    <div class="out" id="md-out"></div>
+    <p class="small muted">Cette fonction jouette n'est évidemment pas sûre : on trouve des collisions à la main. Elle sert uniquement à voir le remplissage et l'enchaînement des blocs.</p>
+  </div>
+
+  <h3 id="md5">MD5</h3>
+  <div class="prose">
+    <p>Conçu par Ron Rivest (1991) à partir de MD4, MD5 produit une empreinte de <strong>128 bits</strong> (32 caractères hexadécimaux).</p>
+    <ul>
+      <li><strong>Remplissage</strong> : un bit 1, des 0 jusqu'à une longueur ≡ 448 (mod 512), puis la longueur d'origine sur 64 bits. Les blocs font 512 bits.</li>
+      <li><strong>État</strong> de 128 bits : quatre registres de 32 bits A, B, C, D initialisés à <code>01234567</code>, <code>89abcdef</code>, <code>fedcba98</code>, <code>76543210</code> (octets écrits dans l'ordre de la mémoire).</li>
+      <li><strong>Compression</strong> : 64 opérations en 4 rondes de 16, chacune avec une fonction non linéaire différente :
+        <pre>F(X,Y,Z) = (X ∧ Y) ∨ (¬X ∧ Z)     « si X alors Y sinon Z »
+G(X,Y,Z) = (X ∧ Z) ∨ (Y ∧ ¬Z)     « si Z alors X sinon Y »
+H(X,Y,Z) = X ⊕ Y ⊕ Z
+I(X,Y,Z) = Y ⊕ (X ∨ ¬Z)</pre></li>
+      <li>Chaque opération : <code>a = b + ((a + F(b,c,d) + X[k] + T[i]) &lt;&lt;&lt; s)</code>, où X[k] est un mot de 32 bits du bloc, T[i] = ⌊2<sup>32</sup> × |sin(i)|⌋ une constante et &lt;&lt;&lt; s une rotation à gauche.</li>
+      <li>À la fin du bloc, le nouvel état est <strong>ajouté modulo 2<sup>32</sup></strong> à l'état de départ. L'empreinte est la concaténation A ‖ B ‖ C ‖ D.</li>
+    </ul>
+  </div>
+  <div class="callout danger"><strong>MD5 est cassé</strong>Des collisions MD5 se calculent en quelques secondes sur un ordinateur portable depuis 2004-2005 ; elles ont servi à forger un faux certificat d'autorité (2008) et dans le logiciel espion Flame (2012). SHA-1 est également cassé (collision « SHAttered », 2017). Utilisez SHA-256, SHA-512 ou SHA-3.</div>
+  <div class="lab" id="lab-md5">
+    <div class="lab-title">Laboratoire — MD5 dans le détail</div>
+    <div class="row">
+      <div class="field wide"><label for="m5-in">Message</label><input type="text" id="m5-in" value="abc"></div>
+      <button id="m5-go">Calculer</button>
+    </div>
+    <div id="m5-out"></div>
+  </div>
+
+  <h3 id="sha">La famille SHA</h3>
+  <div class="table-wrap"><table>
+    <tr><th>Fonction</th><th>Empreinte</th><th>Construction</th><th>Statut</th></tr>
+    <tr><td>MD5</td><td>128 bits (16 octets)</td><td>Merkle-Damgård</td><td><span class="pill bad">Cassée</span></td></tr>
+    <tr><td>SHA-1</td><td>160 bits (20 octets)</td><td>Merkle-Damgård</td><td><span class="pill bad">Cassée</span></td></tr>
+    <tr><td>SHA-256</td><td>256 bits (32 octets)</td><td>Merkle-Damgård</td><td><span class="pill good">Sûre</span></td></tr>
+    <tr><td>SHA-512</td><td>512 bits (64 octets)</td><td>Merkle-Damgård</td><td><span class="pill good">Sûre</span></td></tr>
+    <tr><td>SHA3-256 / 384 / 512</td><td>256 / 384 / 512 bits</td><td>Éponge (Keccak)</td><td><span class="pill good">Sûre</span></td></tr>
+  </table></div>
+
+  <h2 id="eponge">La construction en éponge</h2>
+  <div class="prose">
+    <p>SHA-3 (standardisé en 2015, issu de <strong>Keccak</strong>) abandonne Merkle-Damgård pour une <strong>éponge</strong>. L'état interne de <em>b</em> bits est coupé en deux :</p>
+    <ul>
+      <li>une partie <strong>r</strong> (le <em>taux</em>, <em>rate</em>) qui reçoit les données ;</li>
+      <li>une partie <strong>c = b − r</strong> (la <em>capacité</em>) qui n'est jamais directement touchée par les données ni sortie : c'est elle qui garantit la sécurité.</li>
+    </ul>
+    <ol>
+      <li><strong>Remplissage</strong> du message à un multiple de r (règle pad10*1).</li>
+      <li><strong>Absorption</strong> : pour chaque bloc, on fait un XOR avec les r premiers bits de l'état, puis on applique la permutation <code>f</code> à tout l'état.</li>
+      <li><strong>Pressage</strong> (<em>squeeze</em>) : on lit les r premiers bits de l'état ; si l'on a besoin de plus de bits, on réapplique <code>f</code> et on relit. On peut donc produire une sortie de longueur quelconque.</li>
+    </ol>
+  </div>
+  <div class="lab" id="lab-sponge">
+    <div class="lab-title">Laboratoire — éponge jouet (exemple du cours)</div>
+    <p class="lab-desc">État de b = 4 bits, taux r = 2, permutation f = inversion des 4 bits. Avec le message 1011, on obtient 01 (2 bits) ou 0110 (4 bits).</p>
+    <div class="row">
+      <div class="field"><label for="sp-in">Message (bits)</label><input type="text" id="sp-in" value="1011"></div>
+      <div class="field narrow"><label for="sp-n">Bits de sortie</label><input type="number" id="sp-n" value="4" min="1" max="16"></div>
+      <button id="sp-go">Hacher</button>
+    </div>
+    <div class="out" id="sp-out"></div>
+  </div>
+
+  <h3 id="keccak">Keccak-256 et SHA3-256</h3>
+  <div class="prose">
+    <p>L'état fait <strong>1600 bits</strong>, organisés en matrice 5 × 5 de <strong>lanes</strong> (mots) de 64 bits. Pour une empreinte de 256 bits, le taux est <strong>r = 1088 bits</strong> (136 octets) et la capacité <strong>c = 512 bits</strong>. La permutation <strong>Keccak-f[1600]</strong> enchaîne <strong>24 tours</strong> de cinq étapes :</p>
+  </div>
+  <div class="table-wrap"><table>
+    <tr><th>Étape</th><th>Action</th><th>Ce qu'elle manipule</th></tr>
+    <tr><td>θ (thêta)</td><td>Chaque bit reçoit le XOR (la parité) de deux colonnes voisines : C[x] = ⊕ des 5 lanes de la colonne x, D[x] = C[x−1] ⊕ ROT(C[x+1], 1)</td><td>Colonnes</td></tr>
+    <tr><td>ρ (rhô)</td><td>Rotation circulaire de chaque lane d'un nombre fixe de positions r[x, y]</td><td>Bits à l'intérieur d'une lane</td></tr>
+    <tr><td>π (pi)</td><td>Déplacement des lanes : A[x, y] va en position (y, 2x + 3y mod 5). Ex. : (1, 2) → (2, 3)</td><td>Lanes entières</td></tr>
+    <tr><td>χ (khi)</td><td>A[x] ← A[x] ⊕ (¬A[x+1] ∧ A[x+2]) sur chaque ligne : la seule étape non linéaire (le ET)</td><td>Bits d'une même ligne</td></tr>
+    <tr><td>ι (iota)</td><td>XOR de la lane A[0, 0] avec une constante de tour RC<sub>i</sub> (24 constantes) pour casser la symétrie</td><td>Lane A[0, 0]</td></tr>
+  </table></div>
+  <div class="callout key"><strong>Keccak-256 ≠ SHA3-256</strong>Les deux utilisent la même permutation et les mêmes paramètres, mais SHA-3 ajoute un octet de séparation de domaine différent au remplissage (<code>0x06</code> au lieu de <code>0x01</code>). Résultat : des empreintes différentes. Ethereum utilise Keccak-256 « d'origine ».</div>
+  <div class="lab" id="lab-keccak">
+    <div class="lab-title">Laboratoire — l'état de Keccak pendant le premier tour</div>
+    <p class="lab-desc">Après l'absorption du premier bloc, voici les 25 lanes (en hexadécimal) après chaque étape du tour 0. Les lanes modifiées par l'étape sont surlignées.</p>
+    <div class="row">
+      <div class="field wide"><label for="k-in">Message</label><input type="text" id="k-in" value="abc"></div>
+      <div class="field narrow"><label for="k-alg">Variante</label><select id="k-alg"><option value="sha3">SHA3-256</option><option value="keccak">Keccak-256</option></select></div>
+      <button id="k-go">Calculer</button>
+    </div>
+    <div id="k-out"></div>
+  </div>
+
+  <h2 id="quiz">Testez-vous</h2>
+  <div id="quiz-box"></div>
+</main>
+</div>
+<script src="assets/js/app.js?v=1"></script>
+<script src="assets/js/lib/hash.js?v=1"></script>
+<script src="assets/js/pages/hachage.js?v=1"></script>
+</body>
+</html>
